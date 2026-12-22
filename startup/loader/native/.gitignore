@@ -1,0 +1,5 @@
+/bazel-*
+/MODULE.bazel.lock
+/curl_reader
+/grpc_reader
+/__pycache__/

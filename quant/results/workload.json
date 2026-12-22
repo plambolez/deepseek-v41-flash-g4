@@ -1,0 +1,76 @@
+{
+  "date_utc": "2026-12-20",
+  "purpose": "Budget and harness smoke test on one loaded G4. No build comparison.",
+  "hardware": "us-central1-b g4-standard-48 Spot, RTX PRO 6000 Blackwell Server Edition, driver 580.196.07",
+  "image": "${IMAGE_PREFIX}-prod-fmx-2016a",
+  "guest_launch_reference": "7b68bd0d6da36d1a4e3f33a4593b18542d4bbd1d",
+  "engine_sha256": "c6f0ff61d50917e751fea6ed461599c6f1aec3dc2b712613a2e4923a9650bb25",
+  "model": "DeepSeek V4.1 Flash 1214, FMX1 paired merged zero",
+  "archive_index_generation": "uniform-index",
+  "placement_per_layer": {
+    "gpu": 131,
+    "compact_cpu": 121,
+    "cold_pinned": 132,
+    "swap_threshold": 2
+  },
+  "server": {
+    "alias": "ds41",
+    "kv": "fp8",
+    "max_context": 131072,
+    "max_running": 1,
+    "vision": "dynamic",
+    "spec": 0
+  },
+  "client": {
+    "transport": "guest loopback",
+    "temperature": 0,
+    "effort": "none",
+    "seed": 430,
+    "suite": "routine",
+    "history_target": 20480
+  },
+  "after_engram_direct": {
+    "samples": 358,
+    "uptime_s": [199.62637895, 557.671210887],
+    "min_gpu_free_bytes": 1062993920,
+    "min_host_available_bytes": 9353183232,
+    "max_process_rss_bytes": 174936711168,
+    "max_host_mlocked_bytes": 27885568
+  },
+  "switched": {
+    "split": "development",
+    "order": "switched",
+    "plan_sha256": "31482880dd8d996c96ef5755909e653fbec5670b6d416896148f8bd491c3b464",
+    "elapsed_s": 68.13,
+    "calls": 10,
+    "flagged": {},
+    "chat.1": {"prompt": 13513, "cached": 0, "generated": 61, "first_visible_ms": 7454.748, "tool_ready_ms": null, "total_ms": 8916.974},
+    "chat.2": {"prompt": 13580, "cached": 13512, "generated": 125, "first_visible_ms": 929.759, "tool_ready_ms": null, "total_ms": 3789.656},
+    "chat.3": {"prompt": 13632, "cached": 13579, "generated": 72, "first_visible_ms": 801.022, "tool_ready_ms": null, "total_ms": 2405.546},
+    "resume.return": {"prompt": 20436, "cached": 20394, "generated": 5, "first_visible_ms": 762.203, "tool_ready_ms": null, "total_ms": 887.301}
+  },
+  "control": {
+    "split": "development",
+    "order": "together",
+    "plan_sha256": "31482880dd8d996c96ef5755909e653fbec5670b6d416896148f8bd491c3b464",
+    "elapsed_s": 64.57,
+    "calls": 10,
+    "flagged": {},
+    "chat.1": {"prompt": 13513, "cached": 0, "generated": 61, "first_visible_ms": 6580.289, "tool_ready_ms": null, "total_ms": 7911.895},
+    "chat.2": {"prompt": 13580, "cached": 13512, "generated": 126, "first_visible_ms": 858.962, "tool_ready_ms": null, "total_ms": 3629.375},
+    "chat.3": {"prompt": 13632, "cached": 13579, "generated": 72, "first_visible_ms": 756.217, "tool_ready_ms": null, "total_ms": 2328.697},
+    "resume.return": {"prompt": 20436, "cached": 20394, "generated": 5, "first_visible_ms": 734.042, "tool_ready_ms": null, "total_ms": 842.321}
+  },
+  "holdout": {
+    "split": "holdout",
+    "order": "switched",
+    "plan_sha256": "21099c24af4eaca7edb8b71ae335dd55e87e024cfc6649c5740fc1d842d58d9a",
+    "elapsed_s": 68.249,
+    "calls": 10,
+    "flagged": {"chat.1": ["expected a text answer"], "resume.read": ["missing fact"]},
+    "chat.1": {"prompt": 13559, "cached": 0, "generated": 51, "first_visible_ms": null, "tool_ready_ms": 8256.95, "total_ms": 8257.006},
+    "chat.2": {"prompt": 13709, "cached": 13558, "generated": 9, "first_visible_ms": 1363.299, "tool_ready_ms": null, "total_ms": 1564.509},
+    "chat.3": {"prompt": 13797, "cached": 13708, "generated": 361, "first_visible_ms": 1155.046, "tool_ready_ms": null, "total_ms": 9536.957},
+    "resume.return": {"prompt": 20426, "cached": 20383, "generated": 9, "first_visible_ms": 733.296, "tool_ready_ms": null, "total_ms": 927.788}
+  }
+}

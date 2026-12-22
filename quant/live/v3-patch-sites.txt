@@ -1,0 +1,120 @@
+Excerpts from Basalt 0.10.0 for the v3 overlay test. See ../../basalt/LICENSE.
+
+=== CMakeLists.txt
+project(basalt VERSION 0.10.0 LANGUAGES C CXX CUDA)
+=== src/core/expert_tier.cpp
+    if (homes_.file > 0) {   // experts stay in the file: the ring of its reads takes RAM before the tier is sized
+        if (s_.host.set_ring && !s_.host.set_ring(s_.ring_pieces, err)) return false;
+        avail = available();
+// ...
+    if (homes_.file > 0) {
+        std::optional<platform::MappedFile> mf = platform::MappedFile::open_ro(s_.path, &err);
+        if (!mf) return false;
+=== src/core/expert_tier_ram.cpp
+bool ExpertTier::attach(std::string& err) {
+    if (!land_ram(err)) return false;
+    if (homes_.main == 0 && !seed_copies(0, /*base_shares=*/true)) {
+=== src/core/expert_tier_lookup.cpp
+    if (r >= 0) return ram_ptr(layer, e);
+    return file_.data() + blob_off_at(layer, e);
+}
+// ...
+            lk.dev[i] = nullptr;
+            lk.host[i] = blob_of(layer, e);
+            lk.again[i] = s_.admit_uses > 0 ? core::policy::count_use(uses_[idx], s_.admit_uses)
+                                            : core::policy::repeat_miss(last_miss_[idx], token_, core::policy::kPromoteWindow);
+            ++(core::policy::file_lookup(pinned(layer, e), lk.reading[i]) ? file_hits_ : ram_hits_);
+            last_miss_[idx] = token_ + 1;
+            ++cpu_;
+        }
+    }
+    return true;
+}
+=== src/kernels/cpu/native_expert.cpp
+    if (avx512 && f.gu_type == GGML_TYPE_MXFP4 && mxfp4_512_fits((int) f.n_embd, (int) f.n_ff)) {
+        mxfp4_512_gu_rows(blob, f.gu_row, f.up_off, n, glu_of(f), act, nt, ff, r0, r1);
+        return;
+// ...
+    if (avx512 && f.d_type == GGML_TYPE_MXFP4 && mxfp4_512_fits((int) f.n_embd, (int) f.n_ff)) {
+        mxfp4_512_down_rows(blob + f.down_off, f.d_row, n, hq, nt, out, r0, r1);
+        return;
+=== src/kernels/cpu/pool.cpp
+void ExpertPool::warm_expert(const NativeFmt& f, const uint8_t* blob) {
+    constexpr uint64_t kChunk = 64u << 10;   // a worker's claim
+// ...
+    if (fused_[(size_t) e].ready.load(std::memory_order_acquire) == 0)
+        help_until_ready(e, epoch, mjobs_[e].blob + jf.down_off + (size_t) r0 * jf.d_row, (size_t) (r1 - r0) * jf.d_row);
+    native_down_range(e, r0, r1);
+// ...
+                if (fused_[(size_t) e].ready.load(std::memory_order_acquire) == 0) {
+                    prefetch_until_ready(e, mjobs_[e].blob + jf.down_off + (size_t) r0 * jf.d_row,
+                                         (size_t) (r1 - r0) * jf.d_row);
+// ...
+    if (gran <= 1 || rows % gran != 0) return part_row(part, parts, rows);
+    const int nblk = rows / gran;
+    if (parts >= nblk) return (std::min)(part, nblk) * gran;
+// ...
+    fused_gu_gran_ = 1;
+    fused_d_gran_ = 1;
+    if (any_exl3) {
+=== src/models/deepseek41/model.cpp
+    }
+    s.diag_tier_ram = diag_tier_ram_;
+    s.diag_tier_vram = diag_tier_vram_;
+    s.diag_tier_frozen = tiers_.diag_tier_frozen;
+    s.route_tail_skip = tiers_.route.tail_skip;
+=== src/models/deepseek41/ops_kernels.cpp
+                                          prefillp::workspace_bytes(d, (int) std::min<int64_t>(prefillp::kMaxChunk, context())));
+    r.homes = prompt_room + prefillp::ahead_bytes(d) + prefillp::kMargin + mod_room + (card == 0 && pack_.vision.bytes ? kVisionRoom : 0);
+    r.beside_homes = prefillp::workspace_bytes(d, prefillp::kShortChunk) + prefillp::kShortMargin;
+=== src/models/deepseek41/ops_kernels_routed.cpp
+                          std::string& err) {
+    const int tl = il - tier_lo_;   // the card's tier knows its layers from 0
+// ...
+    core::ExpertTier::Lookup lk;
+// ...
+bool KernelOps::routed_run(int il, const float* w, float* out, float* shared_out, void* stream,
+                std::string& err) {
+    const int tl = il - tier_lo_;   // the card's tier knows its layers from 0
+    const ExpertLayer& el = m_.pack().experts[(size_t) il];
+// ...
+    }
+    if (shared_out) await_ids(st, K);
+    else core::window_sync::host_sync(st);
+    core::ExpertTier::Lookup lk;
+    if (!tier_->lookup(tl, h_ids_, K, lk, err)) return false;
+    const int n_fetched = tier_->fetch(tl, lk);
+// ...
+    core::JoinWord jw;
+    CpuJoin join;
+// ...
+    // the GPU's share: the experts the VRAM tier holds, one group each, writing the row of their router index; the
+    // fetched ones in a second plan, once their copies landed, so the hits and the shared expert do not wait for them
+// ...
+    RowPtrs rp{};
+// ...
+        kernels::wait_word(d_join_, jw.value, stream);
+// ...
+    if (cpu) join.now();
+// ...
+    jw.raise();
+=== src/models/deepseek41/prefill_ffn.cpp
+        cudaEventSynchronize(B.copied);                  // the pinned staging of the launch before last is free
+// ...
+            std::atomic<bool> read_ok{true};
+// ...
+                    const uint64_t off = m_.pack().experts_range.offset + el.offset + (uint64_t) e * el.blob_bytes;
+                    if (!platform::pread_all(m_.experts_fd(), B.host + slot_ * (size_t) q, L.bytes, off)) read_ok = false;
+                }
+// ...
+            for (int q : from_file)
+                cudaMemcpyAsync(B.blobs + staged_stride(el) * (size_t) q, B.host + slot_ * (size_t) q, L.bytes,
+                                cudaMemcpyHostToDevice, copy_);
+// ...
+        cudaStreamWaitEvent(st, B.copied, 0);
+// ...
+        cudaEventRecord(B.done, st);
+=== src/models/deepseek41/prefill_ffn_ahead.cpp
+                    const uint64_t off = m_.pack().experts_range.offset + el.offset + (uint64_t) list[i] * el.blob_bytes;
+                    if (!platform::pread_all(m_.experts_fd(), at(i), el.blob_bytes, off)) ok = false;
+                }

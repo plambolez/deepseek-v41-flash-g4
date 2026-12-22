@@ -1,0 +1,270 @@
+{
+  "source_revision": "014ff5b",
+  "zone": "us-central1-b",
+  "image": "${IMAGE_PREFIX}-dev-v3",
+  "options": {
+    "model": "ds41",
+    "max_tokens": 64,
+    "temperature": 0,
+    "stream": true,
+    "stream_options": {
+      "include_usage": true
+    },
+    "return_progress": true,
+    "reasoning_effort": "none"
+  },
+  "prompt_sha256": "c9eb12b09c09809910b6b49bf86bd6863a2629631b41320fe44d93da536b6134",
+  "client_s": {
+    "submitted": 3.4e-05,
+    "create_requested": 0.000265,
+    "create_returned": 31.016498,
+    "opening_ssh": 31.01678,
+    "ssh_ready": 61.225139,
+    "http_available": 72.721159,
+    "request_sent": 75.618768,
+    "response_headers": 453.360286,
+    "first_text": 456.296274,
+    "first_visible": 456.296738,
+    "completed": 456.441059,
+    "deleted": 553.88828,
+    "registration_200_loaded_false": 75.617543
+  },
+  "guest": [
+    {
+      "event": "guest_start",
+      "uptime_s": 9.16,
+      "unix_ms": 1797760137721
+    },
+    {
+      "event": "network_ready",
+      "uptime_s": 9.48,
+      "unix_ms": 1797760138035
+    },
+    {
+      "event": "scratch_start",
+      "uptime_s": 9.48,
+      "unix_ms": 1797760138036
+    },
+    {
+      "event": "gpu_start",
+      "uptime_s": 9.48,
+      "unix_ms": 1797760138037
+    },
+    {
+      "event": "gpu_ready",
+      "uptime_s": 11.24,
+      "unix_ms": 1797760139799
+    },
+    {
+      "event": "scratch_ready",
+      "uptime_s": 12.35,
+      "unix_ms": 1797760140905
+    },
+    {
+      "event": "serving_start",
+      "uptime_s": 12.35,
+      "unix_ms": 1797760140907
+    },
+    {
+      "event": "stage_start",
+      "uptime_s": 23.518361202,
+      "unix_ms": 1797760152067,
+      "generations": [
+        "native-01",
+        "native-02"
+      ],
+      "remote": true
+    },
+    {
+      "event": "metadata_dense_ready",
+      "uptime_s": 32.391537881,
+      "unix_ms": 1797760160940
+    },
+    {
+      "event": "sidecar_start",
+      "uptime_s": 32.391706905,
+      "unix_ms": 1797760160941
+    },
+    {
+      "event": "server_start",
+      "uptime_s": 32.642775101,
+      "unix_ms": 1797760161192
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 51.252586436,
+      "unix_ms": 1797760179801,
+      "written": 34359738368,
+      "total": 491535862800
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 86.335770082,
+      "unix_ms": 1797760214885,
+      "written": 68719476736,
+      "total": 491535862800
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 116.095783738,
+      "unix_ms": 1797760244645,
+      "written": 103079215104,
+      "total": 491535862800
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 149.341727186,
+      "unix_ms": 1797760277891,
+      "written": 137438953472,
+      "total": 491535862800
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 175.977951554,
+      "unix_ms": 1797760304527,
+      "written": 171798691840,
+      "total": 491535862800
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 203.127876511,
+      "unix_ms": 1797760331677,
+      "written": 206158430208,
+      "total": 491535862800
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 229.342868866,
+      "unix_ms": 1797760357892,
+      "written": 240518168576,
+      "total": 491535862800
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 254.879578624,
+      "unix_ms": 1797760383428,
+      "written": 274877906944,
+      "total": 491535862800
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 279.010822613,
+      "unix_ms": 1797760407560,
+      "written": 309237645312,
+      "total": 491535862800
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 303.485132173,
+      "unix_ms": 1797760432034,
+      "written": 343597383680,
+      "total": 491535862800
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 328.455137456,
+      "unix_ms": 1797760457004,
+      "written": 377957122048,
+      "total": 491535862800
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 352.305815515,
+      "unix_ms": 1797760480855,
+      "written": 412316860416,
+      "total": 491535862800
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 376.814912823,
+      "unix_ms": 1797760505364,
+      "written": 446676598784,
+      "total": 491535862800
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 401.519274295,
+      "unix_ms": 1797760530068,
+      "written": 481036337152,
+      "total": 491535862800
+    },
+    {
+      "event": "writes_complete",
+      "uptime_s": 409.103801569,
+      "unix_ms": 1797760537653
+    },
+    {
+      "event": "local_pack_ready",
+      "uptime_s": 412.757117312,
+      "unix_ms": 1797760541306
+    }
+  ],
+  "guest_build_and_gpu": [
+    "name, power.limit [W], driver_version, memory.total [MiB]",
+    "NVIDIA RTX PRO 6000 Blackwell Server Edition, 600.00 W, 580.196.07, 97887 MiB",
+    "v0.10.0",
+    "86eaa8c754f36a7c2bc35ff5ea5149c68b94cf1034d7870cac0087daf0996fc2"
+  ],
+  "response": {
+    "first_text_s": 456.296274,
+    "first_visible_s": 456.296738,
+    "post_to_visible_s": 380.67797,
+    "completion_s": 456.441059,
+    "answer": "42",
+    "usage": {
+      "prompt_tokens": 16,
+      "completion_tokens": 2,
+      "total_tokens": 18,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      }
+    },
+    "server_timings": {
+      "cache_n": 0,
+      "prompt_n": 16,
+      "prompt_ms": 2722.1,
+      "prompt_per_token_ms": 170.131,
+      "prompt_per_second": 5.9,
+      "predicted_n": 2,
+      "predicted_ms": 143.2,
+      "predicted_per_token_ms": 71.6,
+      "predicted_per_second": 14.0,
+      "read_ms": 2721.5,
+      "read_per_second": 5.9,
+      "decode_windows": 1,
+      "decode_window_tokens": 2,
+      "draft_n": 0,
+      "draft_n_accepted": 0
+    },
+    "finish_reason": "stop",
+    "cold_start": true
+  },
+  "server_excerpt": [
+    "ds41 loader serving 288777830400 expert bytes from generation native-01",
+    "[server] ds41  ctx=131072 kv=fp8 resident-budget=136GiB max-running=1 verify-window=0 temp=1.0 top_p=1.0",
+    "[server] auto     ram-experts=145.9GB pool=23",
+    "[server] ram      floor 5.8 GiB of 153.6 GiB free",
+    "[server] warning: 3560 experts on SSD (62.3 GiB) \u00b7 free 62.3 GiB RAM, or --gpu 0,1 --gpu-mode peer",
+    "[server] placed   cuda0 79.1GiB 66.9s",
+    "[server] placed   ram 135.9GiB 87.9s",
+    "ds41 loader released backing file gate",
+    "[server] loaded   214.9GiB 375.2s  cuda0=79.0GiB ram=135.9GiB",
+    "[server] s1 done  pp=16/0c 2.7s  tg=2 14.0t/s  ttft=2.9s  end=stop  hit=37.7%  pcie=0.0%  ssd=8.5%"
+  ],
+  "engine_excerpt": [
+    "12-20 09:49:32 basalt deepseek41: expert homes of 384 per layer: main card 101, second card 0, RAM 194, file 89; main card copies 0 (87826 MiB free as the tier opened)",
+    "12-20 09:49:32 basalt deepseek41: VRAM expert tier 70.74 GiB, 101 of 384 experts per layer (26%); CPU pool 23 workers",
+    "12-20 09:51:00 basalt loader: streamed 221847552000 bytes during 87.803 s load, waiting for local files",
+    "12-20 09:55:41 basalt loader: local files ready after 281.373 s wait",
+    "12-20 09:55:47 basalt deepseek41: RAM expert tier 135.9 GiB (194 of 384 experts per layer) loaded in 374.9 s",
+    "12-20 09:55:47 basalt deepseek41: VRAM expert tier 117 of 384 experts per layer (101 beside the prompt workspaces)",
+    "12-20 09:55:47 basalt serve: 3403 MiB of VRAM free with everything loaded",
+    "12-20 09:55:50 basalt deepseek41: prefill chunk of 15 tokens: attention 37 ms, ffn 2651 ms, engram 3 ms (wait 0, io 0, dequant 3, host 0), other 11 ms; layers 1.. 2609 ms (2676 ms per pass)",
+    "12-20 09:55:50 basalt serve: prompt 16 tokens = 0 reused + 16 read in 2722 ms (5.9 tok/s), net read in 2722 ms (5.9 tok/s), 2 generated in 354 ms (5.7 tok/s), drafts accepted 0 of 0, 1 checkpoints",
+    "12-20 09:55:50 basalt serve: decode expert cache hit rate: 37.8% (272 hits / 720 lookups)"
+  ],
+  "early_post_note": "Registration race. Health HTTP 200 returned loaded=false before load, so the engine_available mark is invalid. The POST queued. Full client timing remains valid."
+}

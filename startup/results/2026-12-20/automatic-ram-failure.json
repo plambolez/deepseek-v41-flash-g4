@@ -1,0 +1,227 @@
+{
+  "source_revision": "2ec760f",
+  "zone": "us-central1-b",
+  "image": "${IMAGE_PREFIX}-v1",
+  "options": {
+    "model": "ds41",
+    "max_tokens": 64,
+    "temperature": 0,
+    "stream": true,
+    "stream_options": {
+      "include_usage": true
+    },
+    "return_progress": true,
+    "reasoning_effort": "none"
+  },
+  "prompt_sha256": "c9eb12b09c09809910b6b49bf86bd6863a2629631b41320fe44d93da536b6134",
+  "client_s": {
+    "submitted": 4.5e-05,
+    "create_requested": 0.000357,
+    "create_returned": 22.218446,
+    "opening_ssh": 22.218981,
+    "ssh_ready": 49.455999,
+    "http_available": 592.35946,
+    "request_sent": 592.361615,
+    "deleted": 884.832002
+  },
+  "guest": [
+    {
+      "event": "inject_start",
+      "uptime_s": 17.71,
+      "unix_ms": 1797758257282
+    },
+    {
+      "event": "inject_end",
+      "uptime_s": 17.81,
+      "unix_ms": 1797758257386
+    },
+    {
+      "event": "guest_start",
+      "uptime_s": 17.83,
+      "unix_ms": 1797758257406
+    },
+    {
+      "event": "network_ready",
+      "uptime_s": 17.86,
+      "unix_ms": 1797758257437
+    },
+    {
+      "event": "gpu_start",
+      "uptime_s": 17.86,
+      "unix_ms": 1797758257438
+    },
+    {
+      "event": "scratch_start",
+      "uptime_s": 17.86,
+      "unix_ms": 1797758257438
+    },
+    {
+      "event": "gpu_ready",
+      "uptime_s": 19.63,
+      "unix_ms": 1797758259206
+    },
+    {
+      "event": "scratch_ready",
+      "uptime_s": 20.71,
+      "unix_ms": 1797758260281
+    },
+    {
+      "event": "serving_start",
+      "uptime_s": 20.71,
+      "unix_ms": 1797758260283
+    },
+    {
+      "event": "stage_start",
+      "uptime_s": 21.022964285,
+      "unix_ms": 1797758260592,
+      "generations": [
+        "native-01",
+        "native-02"
+      ],
+      "remote": false
+    },
+    {
+      "event": "metadata_dense_ready",
+      "uptime_s": 44.124049104,
+      "unix_ms": 1797758283693
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 80.786206755,
+      "unix_ms": 1797758320355,
+      "written": 34359738368,
+      "total": 491535862800
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 115.834453792,
+      "unix_ms": 1797758355403,
+      "written": 68719476736,
+      "total": 491535862800
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 150.981223141,
+      "unix_ms": 1797758390550,
+      "written": 103079215104,
+      "total": 491535862800
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 186.512698374,
+      "unix_ms": 1797758426082,
+      "written": 137438953472,
+      "total": 491535862800
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 222.107354763,
+      "unix_ms": 1797758461676,
+      "written": 171798691840,
+      "total": 491535862800
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 257.994345486,
+      "unix_ms": 1797758497563,
+      "written": 206158430208,
+      "total": 491535862800
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 293.616490262,
+      "unix_ms": 1797758533185,
+      "written": 240518168576,
+      "total": 491535862800
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 329.483572142,
+      "unix_ms": 1797758569052,
+      "written": 274877906944,
+      "total": 491535862800
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 364.183994128,
+      "unix_ms": 1797758603753,
+      "written": 309237645312,
+      "total": 491535862800
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 399.142912196,
+      "unix_ms": 1797758638712,
+      "written": 343597383680,
+      "total": 491535862800
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 433.354974344,
+      "unix_ms": 1797758672924,
+      "written": 377957122048,
+      "total": 491535862800
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 468.317075895,
+      "unix_ms": 1797758707886,
+      "written": 412316860416,
+      "total": 491535862800
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 503.067054283,
+      "unix_ms": 1797758742636,
+      "written": 446676598784,
+      "total": 491535862800
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 538.857422359,
+      "unix_ms": 1797758778426,
+      "written": 481036337152,
+      "total": 491535862800
+    },
+    {
+      "event": "writes_complete",
+      "uptime_s": 550.640183957,
+      "unix_ms": 1797758790209
+    },
+    {
+      "event": "local_pack_ready",
+      "uptime_s": 560.296670133,
+      "unix_ms": 1797758799866
+    },
+    {
+      "event": "server_start",
+      "uptime_s": 560.296774383,
+      "unix_ms": 1797758799866
+    }
+  ],
+  "gpu_observed_during_run": {
+    "power_limit_w": 600,
+    "driver": "580.196.07"
+  },
+  "failure": "Kernel OOM killed Basalt after the auto plan selected 221 RAM experts per layer. During its retry the HTTP connection closed without a response.",
+  "placement_observed_during_run": {
+    "gpu": 101,
+    "ram": 221,
+    "file": 62
+  },
+  "server_excerpt": [
+    "[server] ds41  ctx=131072 kv=fp8 max-running=1 verify-window=0 temp=1.0 top_p=1.0",
+    "[server] auto     ram-experts=166.2GB pool=23",
+    "[server] ram      floor 8.8 GiB of 164.8 GiB free",
+    "[server] warning: 2480 experts on SSD (43.4 GiB) \u00b7 free 43.4 GiB RAM, or --gpu 0,1 --gpu-mode peer",
+    "[server] placed   cuda0 79.1GiB 52.7s",
+    "[server] placed   ram 154.8GiB 92.2s",
+    "[server] warning: the engine did not start (try 1 of 3): share ram 166197657600 166197657600; retrying in 15 s",
+    "[server] auto     ram-experts=159.4GB pool=23",
+    "[server] ram      floor 6.1 GiB of 155.4 GiB free",
+    "[server] warning: 2840 experts on SSD (49.7 GiB) \u00b7 free 49.7 GiB RAM, or --gpu 0,1 --gpu-mode peer",
+    "[server] placed   cuda0 79.1GiB 61.9s"
+  ],
+  "engine_excerpt": [],
+  "kernel_oom_evidence": "[  665.550655] Out of memory: Killed process 2645 (basalt) total-vm:766540036kB, anon-rss:163058532kB, file-rss:60288kB, shmem-rss:5648512kB, UID:999 pgtables:330884kB oom_score_adj:1000"
+}

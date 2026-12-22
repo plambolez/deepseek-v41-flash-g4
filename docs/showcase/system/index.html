@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inside one G4 · DeepSeek V4.1 Flash in Basalt</title>
+  <meta name="description" content="Follow a real G4 launch from its boot image to the first reply. Inspect the GPU, CPU, memories, network and four local SSDs.">
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="system.css">
+  <script>if (new URLSearchParams(location.search).get("embed") === "1") document.documentElement.classList.add("embedded");</script>
+  <script defer src="trace.js"></script>
+  <script defer src="board.js"></script>
+  <script defer src="system.js"></script>
+</head>
+<body>
+<main>
+  <div class="machine">
+    <header>
+      <a class="brand" href="../../index.html" target="_top" aria-label="Project showcase"><img src="mark.svg" alt="">Basalt</a>
+      <h1>Inside one G4</h1>
+      <span class="model">DeepSeek V4.1 Flash <b>763B</b></span>
+      <span class="zone">g4-standard-48 &nbsp; / &nbsp; us-central1-b</span>
+      <span class="tag">Trace replay</span>
+    </header>
+    <div id="board" aria-label="G4 components">
+      <svg id="circuit" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+      <div id="components"></div>
+    </div>
+    <section class="summary" aria-label="Recorded measurements">
+      <div class="narration">
+        <h2 id="phase" aria-live="polite"></h2>
+        <p id="action"></p>
+        <button id="dismiss" hidden aria-label="Close component detail">×</button>
+      </div>
+      <dl>
+        <div><dt>Min RAM avail.</dt><dd><span id="host">—</span> <small>GiB</small></dd></div>
+        <div><dt>Min VRAM free</dt><dd><span id="device">—</span> <small>GiB</small></dd></div>
+        <div><dt>Lookup table</dt><dd><span id="written">—</span> <small>GB</small></dd></div>
+        <div><dt>Delivery · 5 s</dt><dd><span id="rate">—</span> <small>tok/s</small></dd></div>
+      </dl>
+    </section>
+    <section class="history" aria-label="Tokens delivered to the client">
+      <div class="plot">
+        <svg id="graph" aria-hidden="true"></svg>
+        <div class="legend" aria-hidden="true"></div>
+        <input id="scrub" type="range" min="0" step="0.001" aria-label="Elapsed time since submission">
+      </div>
+    </section>
+    <div class="transport">
+      <button id="play" type="button">Replay (14s)</button>
+      <div class="clock"><output id="elapsed" for="scrub"></output> <span>/ 03:43.9</span></div>
+      <nav aria-label="Jump to a recorded event">
+        <button data-point="vm">VM up</button>
+        <button data-point="experts">Load model</button>
+        <button data-point="first">First answer</button>
+        <button data-point="local">Download complete</button>
+        <button data-point="decode">Full-speed reply</button>
+      </nav>
+      <div class="speeds" role="group" aria-label="Playback speed">
+        <button data-speed="1" aria-pressed="false">1×</button>
+        <button data-speed="8" aria-pressed="false">8×</button>
+        <button data-speed="16" aria-pressed="true">16×</button>
+      </div>
+    </div>
+  </div>
+  <noscript>Enable JavaScript for replay, or <a href="../hardware.jpg">open the G4 hardware still</a>.</noscript>
+  <section class="guide">
+    <div>
+      <h2>Follow a request</h2>
+      <p>Press Replay or scrub the graph. Select a component to inspect its role at that moment. The lines show data paths. Their motion illustrates direction and does not measure bandwidth.</p>
+      <p>The remote image starts the operating system and Basalt (with <strong>DSpark 8</strong>, an eight-row speculative drafter). Cloud Storage supplies the model separately. Expert packets go to host and GPU memory. The green bars on the four NVMe drives show the fraction of Engram written across the stripe.</p>
+    </div>
+    <div>
+      <h2>Reading the trace</h2>
+      <p>RAM and VRAM lows are the smallest available host memory and free GPU memory reported since monitoring began. SSD totals advance at recorded writes. Delivery counts tokens received over five seconds of the database response, including stalls.</p>
+      <p>Packet counts use the placement checked on this VM with the reporting fix. The replay uses the original launch timestamps, before the fix was applied.</p>
+      <p>The first answer appeared at 60.80 s. The second request began at 60.94 s. See the <a href="../../index.html#watch" target="_top">recorded clips</a> or <a href="../../technical.html" target="_top">full technical report</a> for details. The replay ends after 4,947 tokens of that reply.</p>
+    </div>
+  </section>
+  <footer>
+    <span>Logical cutaway · 21 Dec 2026 · Spot · 1221m dev · FMX1 · DSpark 8</span>
+    <span><a href="../../index.html" target="_top">Showcase</a> · <a href="../../technical.html" target="_top">Technical report ↗</a></span>
+  </footer>
+</main>
+</body>
+</html>

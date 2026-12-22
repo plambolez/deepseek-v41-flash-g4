@@ -1,0 +1,11 @@
+#!/bin/bash
+# Host-only checks. No cloud API calls, model files or GPU required.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+for script in cloud/{prepare,spot,scratch,import.sh,build.sh,check-image.sh,ds41_download/build} startup/serve startup/image/{boot,finalize,prod,rebuild,fmx-image}; do
+    bash -n "$script"
+done
+python3 -B -m unittest cloud.test_stream cloud.test_relay cloud.test_download quant.test_fetch startup.test_stage startup.image.test_pair
+python3 -B -m unittest discover -s startup/benchmark
+PYTHONPATH="$PWD/cloud" python3 -B -m unittest discover -s startup/loader
+python3 -B -m unittest discover -s startup/loader/native

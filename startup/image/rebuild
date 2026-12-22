@@ -1,0 +1,60 @@
+#!/bin/bash
+# Reuse an FMX1 development toolchain for changes to existing source files.
+set -Eeuo pipefail
+umask 022
+trap 'echo "DS41 BUILD FAILED rebuild line $LINENO" > /dev/ttyS0' ERR
+export PATH=/usr/local/cuda-13.0/bin:$PATH
+export UV_PYTHON=/usr/bin/python3 UV_PYTHON_DOWNLOADS=never
+test "$(cat /opt/ds41-image)" = dev
+test -f /opt/ds41/fmx-image
+cd /opt/basalt
+sha256sum --quiet -c /opt/ds41-runtime.sha256
+work=$(mktemp -d)
+cd "$work"
+metadata() { curl -fsS -H 'Metadata-Flavor: Google' "http://metadata.google.internal/computeMetadata/v1/instance/$1"; }
+bucket=$(metadata attributes/ds41-bucket)
+[[ "$bucket" =~ ^[a-z0-9][a-z0-9._-]+[a-z0-9]$ ]]
+digest=$(metadata attributes/ds41-build-digest)
+[[ "$digest" =~ ^[0-9a-f]{64}$ ]]
+token=$(metadata service-accounts/default/token | jq -er .access_token)
+for sha in "$(cat /opt/ds41/source.sha256)" "$digest"; do
+    [[ "$sha" =~ ^[0-9a-f]{64}$ ]]
+    curl -fsS --retry 4 -H "Authorization: Bearer $token" -o "$sha.tar.gz" \
+        "https://storage.googleapis.com/$bucket/build/$sha.tar.gz"
+    echo "$sha  $sha.tar.gz" | sha256sum -c
+done
+unset token
+# Normalized archive timestamps cannot tell Ninja what changed. Replace
+# changed sources only and reject additions/removals or a different base.
+python3 -B - "$(cat /opt/ds41/source.sha256)" "$digest" <<'PY'
+from pathlib import Path
+import sys
+import tarfile
+with tarfile.open(sys.argv[1] + '.tar.gz') as old, tarfile.open(sys.argv[2] + '.tar.gz') as new:
+    if old.getnames() != new.getnames():
+        raise ValueError("use a clean build for a changed file list")
+    for item in new:
+        if not item.isfile() or not item.name.startswith(("basalt/", "ds41/")) or ".." in Path(item.name).parts:
+            raise ValueError("invalid bundle path")
+        previous = old.extractfile(item.name).read()
+        data = new.extractfile(item).read()
+        if previous == data and old.getmember(item.name).mode == item.mode:
+            continue
+        target = Path('/opt') / item.name
+        if target.is_symlink() or target.read_bytes() != previous:
+            raise ValueError(f"unexpected original {item.name}")
+        target.write_bytes(data)
+        target.chmod(item.mode)
+        print("updated", item.name)
+PY
+unlink "$(cat /opt/ds41/source.sha256).tar.gz"
+unlink "$digest.tar.gz"
+cd /opt/basalt
+rmdir "$work"
+fmx=OFF
+if [[ -f /opt/ds41/fmx-image ]]; then fmx=ON; fi
+cmake -S . -B build -DBASALT_FMX1="$fmx"
+cmake --build build -j 8
+bash /opt/ds41/ds41_download/build
+echo "$digest" > /opt/ds41/source.sha256
+exec bash /opt/ds41/finalize dev

@@ -1,0 +1,61 @@
+#!/bin/bash
+# Run as the normal SSH user after preparing /mnt/ds41 with scratch.
+set -euo pipefail
+export PATH=/usr/local/cuda-13.0/bin:$PATH
+cd "$(dirname "$0")"
+mountpoint -q /mnt/ds41
+root=$(mktemp -d /mnt/ds41/trial.XXXXXXXX)
+results=$(mktemp -d "$HOME/ds41-results.XXXXXXXX")
+echo "Results $results"
+echo "Scratch $root"
+{
+    date -u
+    uname -srmo
+    curl -fsS -H 'Metadata-Flavor: Google' http://metadata.google.internal/computeMetadata/v1/instance/zone | cut -d/ -f4
+    echo
+    lscpu
+    lscpu -e=CPU,CORE,SOCKET,NODE,CACHE,ONLINE
+    numactl --hardware
+    grep -E 'MemTotal|MemAvailable|Mlocked|Unevictable|AnonHugePages|SwapFree' /proc/meminfo
+    ulimit -l
+    nvidia-smi --query-gpu=name,driver_version,compute_cap,memory.total,memory.free,power.limit,pcie.link.gen.max,pcie.link.width.max --format=csv
+    nvidia-smi topo -m
+    nvcc --version
+    /opt/basalt/bin/basalt --version
+    lsblk -o NAME,TYPE,SIZE,MODEL,TRAN,LOG-SEC,PHY-SEC,MOUNTPOINTS
+    cat /proc/mdstat
+    findmnt /mnt/ds41
+    sha256sum stream.py trial
+} | tee "$results/inventory.txt"
+run() {
+    local title=$1
+    shift
+    echo "Starting $title $(date -u)"
+    /usr/bin/python3 -B stream.py "$@" | tee "$results/$title.json"
+}
+run smoke --ram-mib 256 --gpu-mib 256 --engram-mib 256 --output "$root/smoke"
+for n in 4 8 16; do
+    run "sample-$n" --workers "$n" --ram-mib 8192 --gpu-mib 4096 --engram-mib 8192 --output "$root/sample-$n"
+done
+workers=$(python3 - "$results" <<'PY'
+import json, sys
+from pathlib import Path
+samples = [json.loads(p.read_text()) for p in Path(sys.argv[1]).glob("sample-*.json")]
+print(min(samples, key=lambda x: x["transfer_seconds"])["workers_per_path"])
+PY
+)
+echo "Using $workers workers per path"
+memory=(--ram-mib 163840 --gpu-mib 81920)
+iostat -dxm 5 > "$results/iostat.txt" &
+io=$!
+nvidia-smi --query-gpu=timestamp,memory.used,utilization.gpu,power.draw,pcie.link.gen.current,pcie.link.width.current --format=csv -l 5 > "$results/gpu.csv" &
+gpu=$!
+trap 'kill "$io" "$gpu" 2>/dev/null || true' EXIT
+run memory --workers "$workers" "${memory[@]}"
+run disk --workers "$workers" --engram-mib -1 --output "$root/disk"
+run together --workers "$workers" "${memory[@]}" --engram-mib -1 --output "$root/together"
+cd "$root"
+for file in disk together; do
+    echo "add93bda4b96a9453587ae7bd55b3db07786447585d488779546fb4095803d54  $file"
+done | sha256sum -c | tee "$results/checks.txt"
+echo "DS41 trial complete $(date -u)"

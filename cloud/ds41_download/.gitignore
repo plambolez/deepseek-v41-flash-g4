@@ -1,0 +1,4 @@
+/bazel-*
+/MODULE.bazel.lock
+/libds41_*.so
+/__pycache__/

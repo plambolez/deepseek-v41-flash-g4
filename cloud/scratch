@@ -1,0 +1,45 @@
+#!/bin/bash
+# Only initialize the four empty, newly provisioned Titanium disks on the named test guests.
+set -euo pipefail
+name=$(curl -fsS -H 'Metadata-Flavor: Google' http://metadata.google.internal/computeMetadata/v1/instance/name)
+if [[ "$name" != ds41-test && ! "$name" =~ ^ds41-ttft-[0-9a-f]{12}$ ]]; then
+    # A fresh serving guest can carry a purpose in its name. Manual
+    # probes retain the narrower allowlist, even on a matching project.
+    if [[ ! "$name" =~ ^ds41-[a-z][a-z0-9]*-[0-9a-f]{12}$ ]]; then
+        echo "Refusing scratch setup on $name. Expected ds41-test or ds41-<purpose>-<12 lowercase hex digits>." >&2
+        exit 1
+    fi
+    mode=$(curl -fsS -H 'Metadata-Flavor: Google' http://metadata.google.internal/computeMetadata/v1/instance/attributes/ds41-autostart)
+    if [[ "$mode" != 1 && "$mode" != abliterate ]]; then
+        echo "Refusing scratch setup on $name without serving autostart." >&2
+        exit 1
+    fi
+fi
+expected=$(curl -fsS -H 'Metadata-Flavor: Google' http://metadata.google.internal/computeMetadata/v1/instance/attributes/ds41-project)
+test -n "$expected"
+actual=$(curl -fsS -H 'Metadata-Flavor: Google' http://metadata.google.internal/computeMetadata/v1/project/project-id)
+test "$actual" = "$expected"
+: "${SUDO_UID:?invoke via sudo}" "${SUDO_GID:?}"
+test ! -e /dev/md/ds41
+test ! -e /mnt/ds41
+disks=()
+for n in 0 1 2 3; do
+    link=/dev/disk/by-id/google-local-nvme-ssd-$n
+    test -L "$link"
+    dev=$(readlink -f "$link")
+    [[ "$dev" =~ ^/dev/nvme[0-9]+n[0-9]+$ ]]
+    test "$(blockdev --getsize64 "$dev")" = 402653184000
+    test "$(lsblk -nr -o TYPE "$dev")" = disk
+    mounts=$(lsblk -nr -o MOUNTPOINTS "$dev")
+    signatures=$(wipefs --noheadings "$dev")
+    holders=$(ls -A "/sys/class/block/${dev##*/}/holders")
+    test -z "$mounts$signatures$holders"
+    disks+=("$dev")
+done
+test "$(printf '%s\n' "${disks[@]}" | sort -u | wc -l)" -eq 4
+mdadm --create /dev/md/ds41 --level=0 --raid-devices=4 --chunk=512 --run "${disks[@]}"
+mkfs.ext4 -m 0 /dev/md/ds41
+mkdir /mnt/ds41
+mount -o noatime /dev/md/ds41 /mnt/ds41
+chown "$SUDO_UID:$SUDO_GID" /mnt/ds41
+findmnt /mnt/ds41

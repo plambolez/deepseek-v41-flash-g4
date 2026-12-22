@@ -1,0 +1,211 @@
+{
+  "zone": "us-central1-f",
+  "base_image": "${IMAGE_PREFIX}-dev-v3",
+  "base_source_sha256": "86eaa8c754f36a7c2bc35ff5ea5149c68b94cf1034d7870cac0087daf0996fc2",
+  "runtime_overlay_sha256": "c59e09d73b3b683a098bd197e8bdad7f5e7685cbbe0ff46cf8eca0db577ace0d",
+  "engine_sha256": "612a22a6ffad22a5ff0b80b822d9d0ca83845ccf2f6b215a08ecbf787f7075f5",
+  "hardware": "NVIDIA RTX PRO 6000 Blackwell Server Edition, 600.00 W, 580.196.07, 97887 MiB",
+  "basalt": "0.10.0",
+  "model": "DeepSeek V4.1 Flash 1214 native MXFP4",
+  "kv": "fp8",
+  "context_limit": 131072,
+  "expert_budget_gib": 136,
+  "slots": 1,
+  "spec": 0,
+  "vision": false,
+  "homes_per_layer": {
+    "gpu": 101,
+    "ram": 194,
+    "file": 89
+  },
+  "guest": [
+    {
+      "event": "stage_start",
+      "uptime_s": 83.667782419,
+      "generations": [
+        "native-01",
+        "native-02"
+      ],
+      "remote": true
+    },
+    {
+      "event": "metadata_dense_ready",
+      "uptime_s": 101.984856029
+    },
+    {
+      "event": "server_start",
+      "uptime_s": 102.338418646
+    },
+    {
+      "event": "expert_plan",
+      "uptime_s": 112.633836593,
+      "disk_bytes": 66930278400,
+      "resident_bytes": 221847552000
+    },
+    {
+      "event": "expert_spill_ready",
+      "uptime_s": 190.085413322,
+      "disk_bytes": 66930278400
+    },
+    {
+      "event": "engram_pages",
+      "uptime_s": 306.609089868,
+      "batches": 1,
+      "remote": 0,
+      "local": 256,
+      "written": 132875550720,
+      "total": 202758032400
+    },
+    {
+      "event": "engram_pages",
+      "uptime_s": 322.123525931,
+      "batches": 32,
+      "remote": 723,
+      "local": 1664,
+      "written": 151263379456,
+      "total": 202758032400
+    },
+    {
+      "event": "engram_pages",
+      "uptime_s": 328.124196321,
+      "batches": 64,
+      "remote": 916,
+      "local": 2280,
+      "written": 158108483584,
+      "total": 202758032400
+    },
+    {
+      "event": "engram_ready",
+      "uptime_s": 370.130589435,
+      "table_bytes": 202758032400
+    },
+    {
+      "event": "engram_direct",
+      "uptime_s": 370.830284358,
+      "batches": 77,
+      "remote": 991,
+      "local": 2537
+    }
+  ],
+  "engine_excerpt": [
+    "12-20 11:37:27 basalt deepseek41: expert homes of 384 per layer: main card 101, second card 0, RAM 194, file 89; main card copies 0 (87826 MiB free as the tier opened)",
+    "12-20 11:40:34 basalt loader: streamed 221847552000 bytes during 187.198 s load, waiting for expert spill",
+    "12-20 11:40:34 basalt loader: expert spill ready after 0.000 s wait",
+    "12-20 11:40:46 basalt deepseek41: prefill chunk of 15 tokens: attention 43 ms, ffn 4777 ms, engram 983 ms (wait 0, io 980, dequant 3, host 0), other 991 ms; layers 1.. 5714 ms (5860 ms per pass)",
+    "12-20 11:40:52 basalt deepseek41: prefill chunk of 23 tokens: attention 17 ms, ffn 2790 ms, engram 640 ms (wait 0, io 637, dequant 3, host 0), other 642 ms; layers 1.. 3374 ms (3460 ms per pass)"
+  ],
+  "model_directory_allocated_bytes": 288899805184,
+  "first": {
+    "clock": "Existing VM controller, launched during guest startup. Excludes provisioning and build.",
+    "prompt_sha256": "c9eb12b09c09809910b6b49bf86bd6863a2629631b41320fe44d93da536b6134",
+    "options": {
+      "model": "ds41",
+      "max_tokens": 64,
+      "temperature": 0,
+      "stream": true,
+      "stream_options": {
+        "include_usage": true
+      },
+      "return_progress": true,
+      "reasoning_effort": "none"
+    },
+    "result": {
+      "first_text_s": 229.564554,
+      "first_visible_s": 229.564981,
+      "post_to_visible_s": 6.749148,
+      "completion_s": 230.294291,
+      "answer": "42",
+      "usage": {
+        "prompt_tokens": 16,
+        "completion_tokens": 2,
+        "total_tokens": 18,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "server_timings": {
+        "cache_n": 0,
+        "prompt_n": 16,
+        "prompt_ms": 5868.6,
+        "prompt_per_token_ms": 366.788,
+        "prompt_per_second": 2.7,
+        "predicted_n": 2,
+        "predicted_ms": 735.7,
+        "predicted_per_token_ms": 367.85,
+        "predicted_per_second": 2.7,
+        "read_ms": 5868.4,
+        "read_per_second": 2.7,
+        "decode_windows": 1,
+        "decode_window_tokens": 2,
+        "draft_n": 0,
+        "draft_n_accepted": 0
+      },
+      "finish_reason": "stop",
+      "cold_start": false
+    }
+  },
+  "guest_followups": {
+    "clock": "Sequential guest loopback requests after the first response. Guest uptime marks bracket each request.",
+    "max_tokens": 80,
+    "during": {
+      "prompt": "Write the integers from 1 through 16 separated by commas, without spaces. Output nothing else.",
+      "answer": "1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16",
+      "before_uptime_s": 314.399661215,
+      "after_uptime_s": 330.821452626,
+      "complete_after": false,
+      "prompt_tokens": 24,
+      "completion_tokens": 32,
+      "finish": "stop",
+      "nonblank_chunks_s": [
+        3.6956,
+        4.3902,
+        4.7702,
+        5.5852,
+        6.0132,
+        6.3208,
+        6.5357,
+        7.3052,
+        7.721,
+        8.2116,
+        8.4491,
+        9.1183,
+        9.6115,
+        9.8723,
+        10.2633,
+        10.7302,
+        10.8673,
+        11.4379,
+        11.6662,
+        11.9554,
+        12.2148,
+        12.6131,
+        13.0085,
+        13.4407,
+        13.7148,
+        14.0574,
+        14.23,
+        14.5729,
+        15.3158,
+        15.7499,
+        16.206
+      ],
+      "longest_gap_s": 0.815
+    },
+    "after": {
+      "prompt": "Reply with only the result of 33 + 19.",
+      "answer": "52",
+      "before_uptime_s": 370.826054738,
+      "after_uptime_s": 371.859965228,
+      "complete_before": true,
+      "prompt_tokens": 16,
+      "completion_tokens": 2,
+      "finish": "stop",
+      "nonblank_chunks_s": [
+        1.0029
+      ]
+    }
+  }
+}

@@ -1,0 +1,23 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
+
+cc_library(
+    name = "grpc",
+    hdrs = ["transport.hpp"],
+    defines = ["DS41_GRPC"],
+    visibility = ["//visibility:public"],
+    deps = ["@google_cloud_cpp//:storage_grpc"],
+)
+
+cc_binary(
+    name = "libds41_grpc.so",
+    srcs = ["client.cpp"],
+    linkshared = True,
+    linkstatic = True,
+    deps = [":grpc"],
+)
+
+cc_binary(
+    name = "grpc_reader",
+    srcs = ["probe.cpp"],
+    deps = [":grpc"],
+)

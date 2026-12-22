@@ -1,0 +1,1545 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Squeezing a Private ChatGPT-Class AI onto One Cheap GPU · Paul Lambolez</title>
+  <link rel="icon" href="showcase/system/mark.svg" type="image/svg+xml" />
+  <meta name="author" content="Paul Lambolez" />
+  <meta name="description" content="Running DeepSeek-V4.1-Flash (763B, over half a terabyte) privately as a chat assistant and tool-using agent on one rented Google Cloud Spot GPU: ~1 minute startup, ~100 tps warm speed, exact native-weight match across all 12 test answers." />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://plambolez.github.io/deepseek-v41-flash-g4/" />
+  <meta property="og:title" content="Squeezing a private ChatGPT-class AI onto one cheap GPU" />
+  <meta property="og:description" content="Half-terabyte open-weight AI assistant and agent fitted onto one rented cloud GPU without reducing weight precision: ~1 minute startup, ~100 tps warm replies, interactive cutaway and recordings." />
+  <meta property="og:image" content="https://plambolez.github.io/deepseek-v41-flash-g4/preview.png" />
+  <meta property="og:image:alt" content="Live DeepSeek-V4.1-Flash showcase running on a single rented Google Cloud G4 Spot VM." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Squeezing a private ChatGPT-class AI onto one cheap GPU" />
+  <meta name="twitter:description" content="Half-terabyte open-weight AI assistant fitted onto one rented cloud GPU without reducing weight precision: ~1 min startup, ~100 tps warm replies." />
+  <meta name="twitter:image" content="https://plambolez.github.io/deepseek-v41-flash-g4/preview.png" />
+  <meta name="twitter:image:alt" content="Live DeepSeek-V4.1-Flash showcase running on a single rented Google Cloud G4 Spot VM." />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("ds41-theme");
+        document.documentElement.setAttribute("data-theme", saved || "light");
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    :root {
+      --bg: #fdfdfb;
+      --surface: #ffffff;
+      --surface-alt: #f3f2ec;
+      --surface-code: #f1f0ea;
+      --ink: #181a1f;
+      --ink-secondary: #3f4552;
+      --ink-muted: #59606e;
+      --border: #e1dfd5;
+      --border-strong: #c6c2b4;
+      --accent: #1d4ed8;
+      --accent-soft: rgba(29, 78, 216, 0.08);
+      --teal: #0f766e;
+      --teal-soft: rgba(15, 118, 110, 0.09);
+      --amber: #9a3412;
+      --amber-soft: rgba(154, 52, 18, 0.09);
+      --stage: #0b1016;
+      --stage-border: #23313e;
+      --seg-slate-1: #475569;
+      --seg-slate-2: #334155;
+      --seg-blue: #1d4ed8;
+      --seg-teal: #0f766e;
+      --seg-amber: #9a3412;
+      --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --serif: "Iowan Old Style", "Palatino Linotype", Georgia, Cambria, serif;
+      --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+      --wide: 1040px;
+      --measure: 740px;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0c1016;
+      --surface: #131922;
+      --surface-alt: #19212d;
+      --surface-code: #101620;
+      --ink: #edf2f8;
+      --ink-secondary: #bcc8d8;
+      --ink-muted: #90a0b6;
+      --border: #233040;
+      --border-strong: #37495e;
+      --accent: #60a5fa;
+      --accent-soft: rgba(96, 165, 250, 0.14);
+      --teal: #2dd4bf;
+      --teal-soft: rgba(45, 212, 191, 0.12);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.13);
+      --stage: #080c11;
+      --stage-border: #23313e;
+    }
+
+    * { box-sizing: border-box; }
+    @media (prefers-reduced-motion: no-preference) {
+      html { scroll-behavior: smooth; }
+    }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 16px;
+      line-height: 1.62;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .num { font-variant-numeric: tabular-nums; }
+    code {
+      font-family: var(--mono);
+      font-size: 0.87em;
+      background: var(--surface-code);
+      border: 1px solid var(--border);
+      padding: 0.06em 0.32em;
+      border-radius: 4px;
+    }
+
+    /* Sticky header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: color-mix(in srgb, var(--bg) 94%, transparent);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: var(--wide);
+      margin: 0 auto;
+      padding: 0.56rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .topbar-title {
+      font-size: 0.9rem;
+      font-weight: 650;
+      color: var(--ink);
+      white-space: nowrap;
+      text-decoration: none;
+    }
+    .topbar-title:hover { color: var(--accent); text-decoration: none; }
+    .nav {
+      display: flex;
+      gap: 0.95rem;
+      font-size: 0.83rem;
+      flex-wrap: nowrap;
+    }
+    .nav a { color: var(--ink-muted); white-space: nowrap; }
+    .nav a:hover { color: var(--ink); text-decoration: none; }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-shrink: 0;
+    }
+    .pill {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-secondary);
+      border-radius: 6px;
+      padding: 0.26rem 0.62rem;
+      font-size: 0.79rem;
+      font-weight: 600;
+      white-space: nowrap;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .pill:hover { border-color: var(--border-strong); color: var(--ink); text-decoration: none; }
+    .pill-primary {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .pill-primary:hover { background: var(--accent); color: #ffffff; border-color: var(--accent); }
+
+    @media (max-width: 860px) {
+      .topbar-inner { padding: 0.5rem 0.95rem; gap: 0.5rem; }
+      .nav { display: none; }
+    }
+    @media (max-width: 440px) {
+      .topbar-title { font-size: 0.82rem; }
+      .pill { padding: 0.24rem 0.48rem; font-size: 0.75rem; }
+      .hide-xs { display: none; }
+    }
+
+    main {
+      max-width: var(--wide);
+      margin: 0 auto;
+      padding: 1.95rem 1.25rem 4rem;
+    }
+    @media (max-width: 640px) {
+      main { padding: 1.35rem 0.95rem 3rem; }
+    }
+
+    section {
+      margin-top: 3.1rem;
+      scroll-margin-top: 4.5rem;
+    }
+    #watch {
+      margin-top: 1.35rem;
+    }
+
+    /* Hero */
+    .meta-line {
+      font-size: 0.86rem;
+      color: var(--ink-muted);
+      margin-bottom: 0.55rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+    }
+    .meta-line a { color: var(--ink-secondary); font-weight: 550; }
+    .meta-line a:hover { color: var(--accent); }
+
+    h1 {
+      font-family: var(--serif);
+      font-size: clamp(1.9rem, 4.1vw, 2.85rem);
+      line-height: 1.12;
+      letter-spacing: -0.025em;
+      margin: 0 0 0.85rem;
+      font-weight: 700;
+      max-width: 24ch;
+    }
+
+    .lead-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 1rem 1.8rem;
+      margin: 0 0 1.25rem;
+      max-width: 920px;
+    }
+    @media (max-width: 720px) {
+      .lead-grid { grid-template-columns: 1fr; gap: 0.75rem; }
+    }
+    .lead-item strong {
+      display: block;
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+      margin-bottom: 0.22rem;
+    }
+    .lead-item p {
+      margin: 0;
+      font-size: 0.97rem;
+      line-height: 1.56;
+      color: var(--ink-secondary);
+    }
+
+    /* Section headings */
+    h2 {
+      font-family: var(--serif);
+      font-size: clamp(1.38rem, 2.6vw, 1.78rem);
+      line-height: 1.22;
+      letter-spacing: -0.015em;
+      margin: 0 0 0.42rem;
+      font-weight: 700;
+    }
+    .sec-lead {
+      margin: 0 0 1.1rem;
+      color: var(--ink-secondary);
+      font-size: 0.96rem;
+      max-width: var(--measure);
+    }
+
+    /* Chat comparison visual */
+    .chat-compare-fig {
+      margin: 1.25rem 0 0;
+    }
+    .chat-compare-img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+      background: #fdfdfb;
+    }
+    .chat-compare-fig figcaption {
+      font-size: 0.81rem;
+      color: var(--ink-muted);
+      margin-top: 0.45rem;
+    }
+
+    /* Plain-English privacy comparison table */
+    .cmp-table-wrap {
+      margin: 0.9rem 0 0;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .cmp-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+    .cmp-table th, .cmp-table td {
+      text-align: left;
+      padding: 0.62rem 0.85rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      line-height: 1.45;
+    }
+    .cmp-table tr:last-child td { border-bottom: 0; }
+    .cmp-table th {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+      font-weight: 700;
+      background: var(--surface-alt);
+    }
+    .cmp-table th.col-ours { color: var(--accent); background: var(--accent-soft); }
+    .cmp-table td.col-label {
+      font-weight: 650;
+      color: var(--ink);
+      white-space: nowrap;
+      width: 22%;
+    }
+    .cmp-table td.col-ext { color: var(--ink-secondary); width: 38%; }
+    .cmp-table td.col-ours { color: var(--ink); background: color-mix(in srgb, var(--accent-soft) 45%, transparent); width: 40%; }
+    @media (max-width: 640px) {
+      .cmp-table { font-size: 0.82rem; }
+      .cmp-table th, .cmp-table td { padding: 0.52rem 0.6rem; }
+      .cmp-table td.col-label { white-space: normal; }
+    }
+    .cmp-table-note {
+      font-size: 0.79rem;
+      color: var(--ink-muted);
+      margin: 0.45rem 0 0;
+    }
+
+    /* Video theater */
+    .theater {
+      background: var(--stage);
+      border: 1px solid var(--stage-border);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+    }
+    .theater video {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #080c11;
+    }
+    .clip-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-top: 1px solid var(--stage-border);
+      background: #0e141b;
+    }
+    @media (max-width: 720px) {
+      .clip-bar { grid-template-columns: repeat(2, 1fr); }
+    }
+    .clip-btn {
+      border: 0;
+      border-right: 1px solid var(--stage-border);
+      border-bottom: 1px solid transparent;
+      background: transparent;
+      color: #a4b4c6;
+      padding: 0.68rem 0.85rem;
+      text-align: left;
+      cursor: pointer;
+      font-family: var(--sans);
+      transition: background 0.15s ease;
+    }
+    .clip-btn:last-child { border-right: 0; }
+    .clip-btn:hover { background: #141d27; color: #edf4fa; }
+    .clip-btn[aria-pressed="true"] {
+      background: #172330;
+      color: #ffffff;
+      box-shadow: inset 0 2px 0 #ff9854;
+    }
+    .clip-btn strong {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 650;
+      line-height: 1.25;
+    }
+    .clip-btn span {
+      display: block;
+      font-size: 0.75rem;
+      color: #8ea1b5;
+      margin-top: 0.12rem;
+    }
+    .clip-btn[aria-pressed="true"] span { color: #c7d5e4; }
+    .clip-caption {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem 0.9rem;
+      padding: 0.56rem 0.9rem;
+      background: #0b1016;
+      border-top: 1px solid var(--stage-border);
+      font-size: 0.81rem;
+      color: #a4b5c8;
+    }
+    .clip-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.7rem;
+      flex-wrap: wrap;
+    }
+    .seek-btn {
+      border: 1px solid #304152;
+      background: #131c26;
+      color: #ff9854;
+      border-radius: 5px;
+      padding: 0.2rem 0.55rem;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .seek-btn:hover { background: #1c2836; color: #ffb47d; }
+    .clip-caption a { color: #90d4ff; white-space: nowrap; }
+    .video-note {
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+      margin: 0.55rem 0 0;
+    }
+    .video-error {
+      padding: 0.6rem 0.9rem;
+      background: #2b1814;
+      color: #ffd0c2;
+      font-size: 0.82rem;
+      border-top: 1px solid #593026;
+    }
+    .video-error a { color: #ff9854; text-decoration: underline; }
+
+    /* 4 Outcome strip */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.75rem;
+      margin: 1.5rem 0 0;
+    }
+    @media (max-width: 740px) {
+      .stats { grid-template-columns: repeat(2, 1fr); }
+    }
+    .stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.85rem 1rem;
+    }
+    .stat-val {
+      font-family: var(--serif);
+      font-size: 1.52rem;
+      font-weight: 700;
+      line-height: 1.15;
+      color: var(--ink);
+    }
+    .stat-label {
+      font-size: 0.81rem;
+      color: var(--ink-muted);
+      margin-top: 0.24rem;
+      line-height: 1.36;
+    }
+
+    /* Tight 4x B300 vs 1x G4 comparison */
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-bottom: 0.65rem;
+    }
+    @media (max-width: 680px) {
+      .compare-grid { grid-template-columns: 1fr; }
+    }
+    .cmp-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.15rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.85rem;
+    }
+    .cmp-card.highlight {
+      border-color: var(--accent);
+      background: linear-gradient(180deg, var(--accent-soft), var(--surface) 45%);
+    }
+    .cmp-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0.75rem;
+    }
+    .cmp-kicker {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+    }
+    .cmp-card.highlight .cmp-kicker { color: var(--accent); }
+    .cmp-price {
+      font-family: var(--serif);
+      font-size: 1.68rem;
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    .cmp-price small {
+      font-family: var(--sans);
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--ink-muted);
+    }
+    .gpu-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .gpu-chip {
+      width: 62px;
+      height: 42px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .gpu-b300 { background: #c2410c; }
+    .gpu-g4 { background: #1d4ed8; width: auto; padding: 0 0.7rem; }
+    .cpu-assist {
+      height: 42px;
+      padding: 0 0.7rem;
+      border-radius: 6px;
+      border: 1px dashed var(--border-strong);
+      background: var(--surface-alt);
+      color: var(--ink-secondary);
+      font-size: 0.76rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+    }
+    .cmp-desc {
+      font-size: 0.87rem;
+      color: var(--ink-secondary);
+      margin: 0;
+    }
+    .footnote {
+      font-size: 0.81rem;
+      color: var(--ink-muted);
+      margin: 0 0 1.4rem;
+    }
+
+    /* Squeeze diagram (mobile-safe: labels drop below narrow bars so nothing clips) */
+    .squeeze-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.1rem 1.25rem;
+    }
+    .squeeze-head {
+      font-size: 0.84rem;
+      font-weight: 650;
+      color: var(--ink);
+      margin-bottom: 0.85rem;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.35rem 0.75rem;
+    }
+    .squeeze-head span { color: var(--ink-muted); font-weight: 450; }
+    .mem-rows { display: flex; flex-direction: column; gap: 0.85rem; }
+    .mem-row {
+      display: grid;
+      grid-template-columns: 145px 1fr;
+      gap: 0.75rem;
+      align-items: start;
+    }
+    @media (max-width: 640px) {
+      .mem-row { grid-template-columns: 1fr; gap: 0.25rem; }
+    }
+    .mem-name { font-size: 0.84rem; font-weight: 600; line-height: 1.2; padding-top: 0.18rem; }
+    .mem-name small { display: block; font-size: 0.74rem; font-weight: 400; color: var(--ink-muted); }
+    .mem-bar {
+      display: flex;
+      height: 28px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border-strong);
+      border-radius: 5px;
+      overflow: hidden;
+    }
+    .mem-seg {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      font-size: 0.74rem;
+      font-weight: 650;
+      white-space: nowrap;
+      overflow: hidden;
+      padding: 0 6px;
+      border-right: 1px solid rgba(255, 255, 255, 0.25);
+    }
+    .mem-seg:last-child { border-right: 0; }
+    .mem-sub {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25rem 0.85rem;
+      font-size: 0.77rem;
+      color: var(--ink-secondary);
+      margin-top: 0.3rem;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .swatch {
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    @media (max-width: 640px) {
+      .seg-text { display: none; }
+    }
+
+    /* Embedded interactive cutaway */
+    .cutaway-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.42rem;
+    }
+    .cutaway-frame {
+      background: var(--stage);
+      border: 1px solid var(--stage-border);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+    }
+    .cutaway-frame iframe {
+      display: block;
+      width: 100%;
+      height: 545px;
+      border: 0;
+      background: #0b1016;
+    }
+
+    /* Still gallery */
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.9rem;
+    }
+    @media (max-width: 820px) {
+      .gallery { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 520px) {
+      .gallery { grid-template-columns: 1fr; }
+    }
+    .shot {
+      margin: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .shot button {
+      border: 0;
+      padding: 0;
+      background: #080c11;
+      cursor: zoom-in;
+      display: block;
+      width: 100%;
+    }
+    .shot img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      transition: transform 0.2s ease;
+    }
+    .shot button:hover img { transform: scale(1.015); }
+    .shot figcaption {
+      padding: 0.65rem 0.8rem 0.72rem;
+      font-size: 0.82rem;
+      line-height: 1.42;
+      color: var(--ink-secondary);
+    }
+    .shot figcaption strong {
+      display: block;
+      color: var(--ink);
+      font-size: 0.86rem;
+      margin-bottom: 0.14rem;
+    }
+
+    /* Engineering handoff (2 crisp cards) */
+    .handoff-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 0.95rem;
+    }
+    @media (max-width: 720px) {
+      .handoff-grid { grid-template-columns: 1fr; }
+    }
+    .handoff-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 1.1rem 1.2rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .handoff-card h3 {
+      margin: 0 0 0.3rem;
+      font-size: 1rem;
+      font-weight: 650;
+      color: var(--ink);
+    }
+    .handoff-card p {
+      margin: 0;
+      font-size: 0.87rem;
+      color: var(--ink-secondary);
+      line-height: 1.5;
+    }
+    .handoff-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem 0.85rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+      align-items: center;
+    }
+
+    /* Native <dialog> lightbox (landscape-safe, Prev/Next, focus restoration) */
+    dialog.lightbox {
+      max-width: min(1140px, 95vw);
+      max-height: 94vh;
+      width: auto;
+      padding: 0;
+      border: 1px solid #2b3a4a;
+      border-radius: 10px;
+      background: #0b1016;
+      color: #edf4fa;
+      overflow: hidden;
+    }
+    dialog.lightbox::backdrop {
+      background: rgba(6, 10, 15, 0.88);
+    }
+    .lb-wrap {
+      display: flex;
+      flex-direction: column;
+      max-height: 94vh;
+    }
+    .lb-media {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #06090d;
+      overflow: hidden;
+    }
+    .lb-media img {
+      display: block;
+      max-width: 100%;
+      max-height: calc(94vh - 64px);
+      width: auto;
+      height: auto;
+      object-fit: contain;
+    }
+    .lb-bar {
+      flex: 0 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.6rem 0.9rem;
+      background: #0e141b;
+      border-top: 1px solid #23313e;
+      font-size: 0.84rem;
+      color: #c8d5e3;
+      flex-wrap: wrap;
+    }
+    .lb-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-shrink: 0;
+    }
+    .lb-btn {
+      border: 1px solid #354759;
+      background: #15202b;
+      color: #edf4fa;
+      border-radius: 5px;
+      padding: 0.26rem 0.62rem;
+      font-size: 0.79rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .lb-btn:hover { background: #1e2d3c; color: #ffffff; text-decoration: none; }
+
+    footer {
+      max-width: var(--wide);
+      margin: 0 auto;
+      padding: 1.6rem 1.25rem 3rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.83rem;
+      color: var(--ink-muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .print-note {
+      display: none;
+    }
+
+    @page {
+      size: A4;
+      margin: 13mm 14mm;
+    }
+
+    @media print {
+      :root, [data-theme="dark"] {
+        --bg: #ffffff;
+        --surface: #ffffff;
+        --surface-alt: #f4f3ee;
+        --surface-code: #f1f0ea;
+        --ink: #181a1f;
+        --ink-secondary: #3f4552;
+        --ink-muted: #59606e;
+        --border: #dcdad0;
+        --border-strong: #c2beb0;
+        --accent: #1d4ed8;
+        --accent-soft: rgba(29, 78, 216, 0.08);
+        --teal: #0f766e;
+        --seg-slate-1: #475569;
+        --seg-slate-2: #334155;
+        --seg-blue: #1d4ed8;
+        --seg-teal: #0f766e;
+        --seg-amber: #9a3412;
+      }
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      body {
+        background: #ffffff;
+        color: #181a1f;
+        font-size: 13.5px;
+      }
+      main {
+        max-width: none;
+        padding: 0;
+      }
+      .topbar, .theater, .video-note, #watch > h2, #watch > .sec-lead, #machine, .lightbox {
+        display: none !important;
+      }
+      .print-note {
+        display: block;
+        margin: 0.7rem 0 0;
+        font-size: 0.8rem;
+        color: var(--ink-muted);
+      }
+      h1 {
+        font-size: 2.05rem;
+        margin-bottom: 0.55rem;
+      }
+      .lead-grid {
+        margin: 0.8rem 0 1.05rem;
+        gap: 0.8rem 1.4rem;
+      }
+      .chat-compare-fig {
+        margin: 0 0 0.9rem;
+        break-inside: avoid;
+      }
+      .chat-compare-img {
+        box-shadow: none;
+      }
+      .cmp-table-wrap {
+        margin: 0 0 0.7rem;
+        break-inside: avoid;
+      }
+      .cmp-table th, .cmp-table td {
+        padding: 0.42rem 0.7rem;
+        font-size: 0.83rem;
+      }
+      #watch {
+        margin-top: 0.75rem;
+        padding-top: 0;
+        border-top: none;
+      }
+      .stats {
+        margin-top: 0.35rem;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 0.55rem;
+        break-inside: avoid;
+      }
+      .stat {
+        padding: 0.65rem 0.75rem;
+      }
+      .stat-val {
+        font-size: 1.35rem;
+      }
+      section {
+        margin-top: 1.35rem;
+        padding-top: 1.05rem;
+      }
+      #compare {
+        margin-top: 1.15rem;
+        padding-top: 0.95rem;
+      }
+      #captures {
+        break-before: page;
+        margin-top: 0;
+        padding-top: 0;
+        border-top: none;
+      }
+      .mem-seg .seg-text {
+        font-size: 0.68rem;
+      }
+      .mem-row:last-child .mem-seg .seg-text {
+        display: none;
+      }
+      h2 {
+        font-size: 1.38rem;
+        break-after: avoid;
+      }
+      .sec-lead {
+        margin-bottom: 0.85rem;
+        font-size: 0.92rem;
+      }
+      .compare-grid, .squeeze-box, .handoff-grid, .shot, footer {
+        break-inside: avoid;
+      }
+      .gallery {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.65rem;
+      }
+      .shot figcaption {
+        padding: 0.48rem 0.6rem;
+        font-size: 0.75rem;
+      }
+      #engineering {
+        margin-top: 0.85rem;
+        padding-top: 0.7rem;
+      }
+      .handoff-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.7rem;
+      }
+      .handoff-card {
+        padding: 0.7rem 0.9rem;
+      }
+      footer {
+        max-width: none;
+        padding: 0.6rem 0 0;
+        margin-top: 0.8rem;
+        font-size: 0.75rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="#top" class="topbar-title">Private AI on one GPU</a>
+      <nav class="nav" aria-label="Sections">
+        <a href="#watch">Watch</a>
+        <a href="#compare">Compare</a>
+        <a href="#machine">Inside</a>
+        <a href="#captures">Examples</a>
+        <a href="#engineering">Engineers</a>
+      </nav>
+      <div class="topbar-actions">
+        <a class="pill pill-primary" href="technical.html">Technical report →</a>
+        <a class="pill hide-xs" href="https://github.com/plambolez/deepseek-v41-flash-g4" target="_blank" rel="noopener">GitHub</a>
+        <button class="pill" id="themeToggle" type="button" aria-label="Toggle color theme">Dark</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+
+    <!-- HERO -->
+    <div class="meta-line">
+      <a href="https://github.com/plambolez" target="_blank" rel="noopener">Paul Lambolez</a>
+      <span>·</span>
+      <span>December 2026</span>
+    </div>
+
+    <h1>Squeezing a private ChatGPT-class AI onto one cheap GPU</h1>
+
+    <div class="lead-grid">
+      <div class="lead-item">
+        <strong>The problem</strong>
+        <p>I wanted a private AI assistant for writing, reasoning, long documents, and tool use, without sending my files to an external service or renting a four-GPU server at about $27.70 an hour.</p>
+      </div>
+      <div class="lead-item">
+        <strong>What I built</strong>
+        <p>I modified <a href="https://github.com/jesdga95/basalt" target="_blank" rel="noopener">Basalt</a>, an open-source engine, to run DeepSeek-V4.1-Flash (763B parameters, over half a terabyte) on one rented graphics card plus the server's CPU and RAM, keeping the original weight precision.</p>
+      </div>
+    </div>
+
+    <figure class="chat-compare-fig">
+      <img class="chat-compare-img" src="showcase/chat-compare.png" width="1600" height="650" alt="Side-by-side comparison: ChatGPT on external servers versus this project's real live private G4 chat interface." />
+      <figcaption>Same chat and agent workflow (via Basalt's web UI or any OpenAI-compatible app), running on your own temporary cloud server.</figcaption>
+    </figure>
+
+    <div class="cmp-table-wrap">
+      <table class="cmp-table">
+        <thead>
+          <tr>
+            <th></th>
+            <th>Standard hosted AI chat</th>
+            <th class="col-ours">This project (private G4)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="col-label">Where it runs</td>
+            <td class="col-ext">Someone else's shared servers (AI provider's hardware)</td>
+            <td class="col-ours">Your own temporary cloud machine, deleted when you finish</td>
+          </tr>
+          <tr>
+            <td class="col-label">What you type</td>
+            <td class="col-ext">Sent to and processed on the AI provider's servers</td>
+            <td class="col-ours">Processed inside your own isolated VM; never sent to an external AI API</td>
+          </tr>
+          <tr>
+            <td class="col-label">Confidentiality</td>
+            <td class="col-ext">Controlled by the provider's policies</td>
+            <td class="col-ours">Supports hardware confidential computing (AMD SEV)</td>
+          </tr>
+          <tr>
+            <td class="col-label">Answer speed</td>
+            <td class="col-ext">Fast, ready immediately</td>
+            <td class="col-ours">Comparable writing speed</td>
+          </tr>
+          <tr>
+            <td class="col-label">Intelligence</td>
+            <td class="col-ext">Highest (top proprietary frontier models)</td>
+            <td class="col-ours">Below the best proprietary models; a strong open model at its original precision</td>
+          </tr>
+          <tr>
+            <td class="col-label">Cost &amp; startup</td>
+            <td class="col-ext">Subscription or per-token billing · instant</td>
+            <td class="col-ours"><strong>~5–6¢ to start</strong> (~1 min), then <strong>0.05¢/sec</strong> ($1.88/hr) while running; ~$14.50/mo to store the model</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 1. WATCH IT RUN -->
+    <section id="watch">
+      <h2>Watch it run</h2>
+      <p class="sec-lead">
+        One minute on a single Iowa G4 Spot VM: booting from nothing to a live answer, routing across GPU and CPU, and generating at full speed.
+      </p>
+      <div class="theater">
+        <video id="mainVideo" src="showcase/demo.mp4" poster="showcase/expert-map.jpg" controls playsinline preload="metadata" aria-label="DeepSeek-V4.1-Flash running on one G4 Spot VM"></video>
+        <div id="videoError" class="video-error" hidden>
+          Video playback was blocked or unavailable in this browser. <a id="videoErrorLink" href="showcase/demo.mp4" target="_blank" rel="noopener">Open the MP4 directly ↗</a>
+        </div>
+        <div class="clip-bar" role="group" aria-label="Choose a recording">
+          <button class="clip-btn" type="button" aria-pressed="true"
+            data-id="highlights"
+            data-src="showcase/demo.mp4"
+            data-poster="showcase/expert-map.jpg"
+            data-seek="27"
+            data-jump="Skip to the speed-up · 0:27"
+            data-desc="1:00 highlights reel: 60.8 s boot, loading acceleration, live routing map, and full-speed answers (time-lapses marked on screen).">
+            <strong>1-minute highlights</strong>
+            <span>Full story · 1:00</span>
+          </button>
+          <button class="clip-btn" type="button" aria-pressed="false"
+            data-id="cold-start"
+            data-src="showcase/cold-start.mp4"
+            data-poster="showcase/cold-start.jpg"
+            data-seek="52"
+            data-jump="Jump to model startup · 0:52"
+            data-desc="Real-time launch replay: no server to first visible answer in 60.80 seconds, including cloud provisioning.">
+            <strong>60.8 s cold start</strong>
+            <span>Real time · 1:04</span>
+          </button>
+          <button class="clip-btn" type="button" aria-pressed="false"
+            data-id="context"
+            data-src="showcase/context.mp4"
+            data-poster="showcase/context.jpg"
+            data-seek="26"
+            data-jump="Jump to 0.34 s follow-up · 0:26"
+            data-desc="Reading a 100,282-token log in 24.9 s, then answering a follow-up question in the same chat in 0.34 seconds.">
+            <strong>100K document chat</strong>
+            <span>Real time · 0:29</span>
+          </button>
+          <button class="clip-btn" type="button" aria-pressed="false"
+            data-id="thinking"
+            data-src="showcase/thinking.mp4"
+            data-poster="showcase/merge.jpg"
+            data-seek=""
+            data-jump=""
+            data-desc="Live step-by-step reasoning on a timing problem, then writing a Python merge function at 127.2 tps.">
+            <strong>Thinking &amp; code</strong>
+            <span>Real time · 0:13</span>
+          </button>
+        </div>
+        <div class="clip-caption">
+          <span id="clipDesc">1:00 highlights reel: 60.8 s boot, loading acceleration, live routing map, and full-speed answers (time-lapses marked on screen).</span>
+          <span class="clip-actions">
+            <button id="seekBtn" class="seek-btn" type="button">Skip to the speed-up · 0:27</button>
+            <a id="clipLink" href="showcase/demo.mp4" target="_blank" rel="noopener">Open MP4 ↗</a>
+          </span>
+        </div>
+      </div>
+      <p class="video-note">
+        Recorded December 21, 2026 on one Iowa G4 Spot VM. Launch timelines replay logged timestamps; the rest is the live Basalt console (layout adjusted for filming). <a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/docs/showcase/README.md" target="_blank" rel="noopener">Recording notes</a>.
+      </p>
+
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-val num">~1 min</div>
+          <div class="stat-label">From requesting a server to its first answer when capacity is available (60.80 s recorded)</div>
+        </div>
+        <div class="stat">
+          <div class="stat-val num">~100 tps</div>
+          <div class="stat-label">Tokens per second (tps) once loaded (~60 tps plain), comparable to typical ChatGPT speeds</div>
+        </div>
+        <div class="stat">
+          <div class="stat-val num">12 / 12</div>
+          <div class="stat-label">Test answers (1,576 positions) matched the original weights identically</div>
+        </div>
+        <div class="stat">
+          <div class="stat-val num">~$36</div>
+          <div class="stat-label">Estimated development cloud compute across 19 VM-hours (through midday Dec 21)</div>
+        </div>
+      </div>
+      <p class="print-note">
+        Interactive recordings (60.8 s cold start, 100K document chat, live thinking) and the animated hardware cutaway are available online at <strong>plambolez.github.io/deepseek-v41-flash-g4</strong>.
+      </p>
+    </section>
+
+    <!-- 2. COMPARE & HOW IT FITS -->
+    <section id="compare">
+      <h2>Four graphics cards versus one</h2>
+      <p class="sec-lead">
+        The model is divided into 15,360 blocks called experts, and only a few are used for each word. Because the full 511 GB model is more than five times larger than one graphics card's memory, the software splits those experts across the GPU and server RAM, with a separate lookup table on local flash drives.
+      </p>
+
+      <div class="compare-grid">
+        <div class="cmp-card">
+          <div class="cmp-top">
+            <span class="cmp-kicker">Published serving setup</span>
+            <span class="cmp-price num">$27.70<small>/hr*</small></span>
+          </div>
+          <div class="gpu-row" aria-label="Four NVIDIA B300 graphics cards">
+            <div class="gpu-chip gpu-b300">B300</div>
+            <div class="gpu-chip gpu-b300">B300</div>
+            <div class="gpu-chip gpu-b300">B300</div>
+            <div class="gpu-chip gpu-b300">B300</div>
+          </div>
+          <p class="cmp-desc">
+            4 × NVIDIA B300 server GPUs (<a href="https://github.com/sgl-project/sglang/blob/main/docs/cookbook/autoregressive/DeepSeek/DeepSeek-V4_1.mdx#37-computer-use-agents" target="_blank" rel="noopener">SGLang reference</a> · <a href="https://verda.com/b300" target="_blank" rel="noopener">Verda Spot estimate</a>).
+          </p>
+        </div>
+
+        <div class="cmp-card highlight">
+          <div class="cmp-top">
+            <span class="cmp-kicker">This project</span>
+            <span class="cmp-price num">$1.88<small>/hr</small></span>
+          </div>
+          <div class="gpu-row" aria-label="One RTX PRO 6000 graphics card assisted by 24 CPU cores and 180 GB RAM">
+            <div class="gpu-chip gpu-g4">RTX PRO 6000</div>
+            <div class="cpu-assist">+ 24 CPU cores &amp; 180 GB RAM</div>
+          </div>
+          <p class="cmp-desc">
+            1 × Google Cloud <code>g4-standard-48</code> Spot VM in Iowa running the same model.
+          </p>
+        </div>
+      </div>
+      <p class="footnote">
+        *The four-card server is built to serve many people at once; I built this single-card setup for one active private conversation.
+      </p>
+
+      <div class="squeeze-box">
+        <div class="squeeze-head">
+          <div>How a 511 GB model fits inside one machine</div>
+          <span>Value-exact weight packing · no expert weights read from disk</span>
+        </div>
+        <div class="mem-rows">
+          <div class="mem-row">
+            <div class="mem-name">Graphics card<small>95.6 GiB usable</small></div>
+            <div>
+              <div class="mem-bar" role="img" aria-label="Graphics card: core layers and cache 15.7%, busiest experts 83.8%">
+                <div class="mem-seg" style="width:15.7%;background:var(--seg-slate-2);"><span class="seg-text">Core</span></div>
+                <div class="mem-seg" style="width:83.8%;background:var(--seg-blue);"><span class="seg-text">Busiest experts (~80 GiB · fastest path)</span></div>
+              </div>
+              <div class="mem-sub">
+                <span class="legend-item"><span class="swatch" style="background:var(--seg-slate-2)"></span>Core layers &amp; cache (~15 GiB)</span>
+                <span class="legend-item"><span class="swatch" style="background:var(--seg-blue)"></span>Busiest experts (~80 GiB, GPU)</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mem-row">
+            <div class="mem-name">Main memory<small>176.9 GiB usable</small></div>
+            <div>
+              <div class="mem-bar" role="img" aria-label="Main memory: warm CPU experts 54.4%, cold on-demand experts 37.3%">
+                <div class="mem-seg" style="width:54.4%;background:var(--seg-teal);"><span class="seg-text">Warm experts (run on CPU)</span></div>
+                <div class="mem-seg" style="width:37.3%;background:var(--seg-amber);"><span class="seg-text">Cold (streamed on demand)</span></div>
+              </div>
+              <div class="mem-sub">
+                <span class="legend-item"><span class="swatch" style="background:var(--seg-teal)"></span>Warm experts (~96 GiB, run on CPU)</span>
+                <span class="legend-item"><span class="swatch" style="background:var(--seg-amber)"></span>Cold experts (~66 GiB, streamed to GPU)</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mem-row">
+            <div class="mem-name">Local flash drives<small>1,500 GiB RAID 0</small></div>
+            <div>
+              <div class="mem-bar" role="img" aria-label="Local flash drives: lookup table and staged model files 13.8%, rest unused scratch">
+                <div class="mem-seg" style="width:13.8%;background:var(--seg-slate-1);"><span class="seg-text">Lookup + files</span></div>
+              </div>
+              <div class="mem-sub">
+                <span class="legend-item"><span class="swatch" style="background:var(--seg-slate-1)"></span>Lookup table (189 GiB) + staged non-expert files (~18 GiB)</span>
+                <span class="legend-item">0 bytes of routed experts on disk</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. INTERACTIVE CUTAWAY -->
+    <section id="machine">
+      <div class="cutaway-head">
+        <h2>Inside the running machine</h2>
+        <a href="showcase/system/index.html" target="_blank" rel="noopener" style="font-size:0.86rem;font-weight:600;">Open interactive replay ↗</a>
+      </div>
+      <p class="sec-lead">
+        Press <strong>Replay (14s)</strong> to watch a real 60.8-second Spot launch and background download, or click any component to see what it does.
+      </p>
+
+      <div class="cutaway-frame">
+        <iframe id="cutawayFrame" src="showcase/system/index.html?embed=1" title="Interactive replay of DeepSeek-V4.1-Flash starting and running on one G4 Spot VM" loading="lazy"></iframe>
+      </div>
+    </section>
+
+    <!-- 4. EXAMPLES FROM THE RUNNING SYSTEM -->
+    <section id="captures">
+      <h2>Examples</h2>
+      <p class="sec-lead">
+        Top row: chat and tool-use tasks. Bottom row: cold startup and hardware telemetry. Select any frame for full size.
+      </p>
+
+      <div class="gallery">
+        <figure class="shot">
+          <button type="button" data-idx="0">
+            <img src="showcase/relay.jpg" alt="Chat solving a four-link, two-lane scheduling problem with an optimality proof" loading="lazy" />
+          </button>
+          <figcaption><strong>Solving a scheduling problem</strong>Computing the optimal 405-second two-lane schedule with a short optimality proof in chat (80.2 tps).</figcaption>
+        </figure>
+
+        <figure class="shot">
+          <button type="button" data-idx="1">
+            <img src="showcase/departures.jpg" alt="Multi-turn chat updating a train departure board for a 14-minute delay across midnight" loading="lazy" />
+          </button>
+          <figcaption><strong>Following up in chat</strong>Updating a departure board for a 14-minute delay across midnight in a second turn (82.0 tps).</figcaption>
+        </figure>
+
+        <figure class="shot">
+          <button type="button" data-idx="2">
+            <img src="showcase/salty.jpg" alt="AI agent calling a live_state tool to inspect its own GPU and context limit" loading="lazy" />
+          </button>
+          <figcaption><strong>Calling tools as an agent</strong>Using a live tool call to inspect its own server (RTX PRO 6000, 131K limit, 1 slot) and format a table (87.8 tps).</figcaption>
+        </figure>
+
+        <figure class="shot">
+          <button type="button" data-idx="3">
+            <img src="showcase/cold-start.jpg" alt="Launch replay stopwatch showing 01:00.80 from submission to first answer" loading="lazy" />
+          </button>
+          <figcaption><strong>60.80 s cold start</strong>Replay of logged launch milestones from no VM to the first answer (<code>42</code>), including provisioning and tunnel.</figcaption>
+        </figure>
+
+        <figure class="shot">
+          <button type="button" data-idx="4">
+            <img src="showcase/expert-map.jpg" alt="Hexagonal routing map showing 576 cells lighting up during code generation" loading="lazy" />
+          </button>
+          <figcaption><strong>Live routing across GPU &amp; CPU</strong>576 expert cells lighting up at 121.8 tps; percentages show the previous request's VRAM / CPU / PCIe split.</figcaption>
+        </figure>
+
+        <figure class="shot">
+          <button type="button" data-idx="5">
+            <img src="showcase/hardware.jpg" alt="Hardware dashboard showing 93.7 of 95.6 GiB VRAM and 170.7 of 176.9 GiB RAM active" loading="lazy" />
+          </button>
+          <figcaption><strong>Nearly all memory in use</strong>93.7 / 95.6 GiB GPU memory and 170.7 / 176.9 GiB RAM active at 46 °C while generating at 131.2 tps.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- 5. FOR ENGINEERS (2 CLEAN CARDS) -->
+    <section id="engineering">
+      <h2>For engineers and coding agents</h2>
+      <p class="sec-lead">
+        Every benchmark, failed experiment, kernel change, and offline test is documented in the technical report and repository.
+      </p>
+
+      <div class="handoff-grid">
+        <div class="handoff-card">
+          <div>
+            <h3>Full technical report</h3>
+            <p>How 269 GiB of routed experts pack into 242 GiB without quantizing below MXFP4, cold-start breakdown, decode and prefill benchmarks, negative results, and the $36 build ledger.</p>
+          </div>
+          <div class="handoff-links">
+            <a href="technical.html">Read full report →</a>
+            <a href="technical.html#decode">Benchmarks</a>
+            <a href="technical.html#findings">What failed</a>
+            <a href="technical.html#repo">Repo map</a>
+          </div>
+        </div>
+
+        <div class="handoff-card">
+          <div>
+            <h3>Source code &amp; offline checks</h3>
+            <p>MIT-licensed release with vendored Basalt modifications, streaming range loader, raw CSV logs, and free offline verification (<code>startup/check</code>, <code>quant/check</code>).</p>
+          </div>
+          <div class="handoff-links">
+            <a href="https://github.com/plambolez/deepseek-v41-flash-g4" target="_blank" rel="noopener">Browse on GitHub ↗</a>
+            <a href="https://github.com/plambolez/deepseek-v41-flash-g4/tree/main/basalt/src/fmx" target="_blank" rel="noopener">Kernels</a>
+            <a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/docs/showcase/README.md" target="_blank" rel="noopener">Recording notes</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <div>MIT License · Built by Paul Lambolez (December 2026) · Model: DeepSeek-V4.1-Flash-1214 · Engine: Basalt 0.10.0 (modified).</div>
+    <div>
+      <a href="technical.html">Technical report</a> ·
+      <a href="showcase/system/index.html">Interactive cutaway</a> ·
+      <a href="https://github.com/plambolez/deepseek-v41-flash-g4" target="_blank" rel="noopener">GitHub</a> ·
+      <a href="https://github.com/plambolez" target="_blank" rel="noopener">Paul Lambolez</a>
+    </div>
+  </footer>
+
+  <!-- Native <dialog> lightbox -->
+  <dialog class="lightbox" id="lightbox" aria-label="Full size screenshot">
+    <div class="lb-wrap">
+      <div class="lb-media">
+        <img id="lbImg" src="" alt="" />
+      </div>
+      <div class="lb-bar">
+        <span id="lbCap"></span>
+        <span class="lb-controls">
+          <button class="lb-btn" id="lbPrev" type="button" aria-label="Previous image">← Prev</button>
+          <button class="lb-btn" id="lbNext" type="button" aria-label="Next image">Next →</button>
+          <a class="lb-btn" id="lbRaw" href="" target="_blank" rel="noopener">Open JPEG ↗</a>
+          <button class="lb-btn" id="lbClose" type="button">Close</button>
+        </span>
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    // Theme toggle (light default on first visit; persists with technical.html via ds41-theme)
+    (function () {
+      const root = document.documentElement;
+      const btn = document.getElementById("themeToggle");
+      function sync() {
+        btn.textContent = (root.getAttribute("data-theme") || "light") === "dark" ? "Light" : "Dark";
+      }
+      sync();
+      btn.addEventListener("click", function () {
+        const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        root.setAttribute("data-theme", next);
+        try { localStorage.setItem("ds41-theme", next); } catch (e) {}
+        sync();
+      });
+    })();
+
+    // Video clip switcher with contextual seek-jump, deep-link support (#clip=...), and error fallback
+    (function () {
+      const video = document.getElementById("mainVideo");
+      const desc = document.getElementById("clipDesc");
+      const link = document.getElementById("clipLink");
+      const seekBtn = document.getElementById("seekBtn");
+      const errBox = document.getElementById("videoError");
+      const errLink = document.getElementById("videoErrorLink");
+      const buttons = Array.from(document.querySelectorAll(".clip-btn"));
+      let activeSeek = 27;
+
+      function selectClip(btn, autoplay) {
+        const src = btn.getAttribute("data-src");
+        const poster = btn.getAttribute("data-poster");
+        const seekVal = btn.getAttribute("data-seek");
+        const jumpText = btn.getAttribute("data-jump");
+        buttons.forEach(function (b) { b.setAttribute("aria-pressed", b === btn ? "true" : "false"); });
+        errBox.hidden = true;
+        errLink.href = src;
+        video.pause();
+        video.src = src;
+        video.poster = poster;
+        video.load();
+        desc.textContent = btn.getAttribute("data-desc");
+        link.href = src;
+        if (seekVal && jumpText) {
+          activeSeek = Number(seekVal);
+          seekBtn.textContent = jumpText;
+          seekBtn.hidden = false;
+        } else {
+          activeSeek = null;
+          seekBtn.hidden = true;
+        }
+        if (autoplay) {
+          video.play().catch(function () {});
+        }
+      }
+
+      buttons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          selectClip(btn, true);
+        });
+      });
+
+      seekBtn.addEventListener("click", function () {
+        if (activeSeek == null) return;
+        const apply = function () {
+          try { video.currentTime = activeSeek; } catch (e) {}
+          video.play().catch(function () {});
+        };
+        if (video.readyState >= 1) apply();
+        else {
+          video.addEventListener("loadedmetadata", apply, { once: true });
+          video.load();
+        }
+      });
+
+      video.addEventListener("error", function () {
+        errBox.hidden = false;
+      });
+
+      // Allow deep-linking a clip via #clip=cold-start / #clip=context / #clip=thinking without breaking section anchors
+      function checkHash() {
+        const m = /^#clip=([a-z0-9-]+)$/i.exec(location.hash);
+        if (!m) return;
+        const target = buttons.find(function (b) { return b.getAttribute("data-id") === m[1]; });
+        if (target) {
+          selectClip(target, false);
+          document.getElementById("watch").scrollIntoView();
+        }
+      }
+      window.addEventListener("hashchange", checkHash);
+      checkHash();
+    })();
+
+    // Auto-size same-origin interactive cutaway iframe without inner scrollbars
+    (function () {
+      const frame = document.getElementById("cutawayFrame");
+      function fit() {
+        try {
+          const doc = frame.contentDocument;
+          if (!doc) return;
+          const machine = doc.querySelector(".machine");
+          const h = machine ? Math.ceil(machine.getBoundingClientRect().height) : doc.documentElement.scrollHeight;
+          if (h > 200) frame.style.height = (h + 2) + "px";
+        } catch (e) {}
+      }
+      frame.addEventListener("load", function () {
+        fit();
+        setTimeout(fit, 250);
+        try {
+          const ro = new ResizeObserver(fit);
+          const machine = frame.contentDocument.querySelector(".machine");
+          if (machine) ro.observe(machine);
+        } catch (e) {}
+      });
+      window.addEventListener("resize", fit);
+    })();
+
+    // Native <dialog> lightbox with Prev/Next, arrow keys, and focus restoration
+    (function () {
+      const slides = [
+        { src: "showcase/relay.jpg", cap: "Solving a scheduling problem: optimal 405 s two-lane schedule with proof (80.2 tps)." },
+        { src: "showcase/departures.jpg", cap: "Following up in chat: updating a departure board for a 14-minute delay across midnight (82.0 tps)." },
+        { src: "showcase/salty.jpg", cap: "Calling a live tool to inspect the running server and return a structured table (87.8 tps)." },
+        { src: "showcase/cold-start.jpg", cap: "60.80 s cold start: replay of logged launch events from submission to first answer (42)." },
+        { src: "showcase/expert-map.jpg", cap: "Live routing map: 576 cells lighting up at 121.8 tps (VRAM / CPU / PCIe % from prior request)." },
+        { src: "showcase/hardware.jpg", cap: "Hardware dashboard: 93.7 / 95.6 GiB VRAM and 170.7 / 176.9 GiB RAM active at 131.2 tps." }
+      ];
+      const dialog = document.getElementById("lightbox");
+      const lbImg = document.getElementById("lbImg");
+      const lbCap = document.getElementById("lbCap");
+      const lbRaw = document.getElementById("lbRaw");
+      const lbPrev = document.getElementById("lbPrev");
+      const lbNext = document.getElementById("lbNext");
+      const lbClose = document.getElementById("lbClose");
+      let current = 0;
+      let opener = null;
+
+      function show(idx) {
+        current = (idx + slides.length) % slides.length;
+        const s = slides[current];
+        lbImg.src = s.src;
+        lbImg.alt = s.cap;
+        lbCap.textContent = (current + 1) + " / " + slides.length + " · " + s.cap;
+        lbRaw.href = s.src;
+      }
+
+      document.querySelectorAll(".shot button[data-idx]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          opener = btn;
+          show(Number(btn.getAttribute("data-idx")));
+          if (typeof dialog.showModal === "function") dialog.showModal();
+          else dialog.setAttribute("open", "");
+        });
+      });
+
+      lbPrev.addEventListener("click", function () { show(current - 1); });
+      lbNext.addEventListener("click", function () { show(current + 1); });
+      lbClose.addEventListener("click", function () { dialog.close(); });
+      dialog.addEventListener("click", function (e) { if (e.target === dialog) dialog.close(); });
+      dialog.addEventListener("keydown", function (e) {
+        if (e.key === "ArrowLeft") { e.preventDefault(); show(current - 1); }
+        else if (e.key === "ArrowRight") { e.preventDefault(); show(current + 1); }
+      });
+      dialog.addEventListener("close", function () {
+        if (opener) opener.focus();
+      });
+    })();
+  </script>
+</body>
+</html>

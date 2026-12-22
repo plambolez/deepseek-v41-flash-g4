@@ -1,0 +1,67 @@
+#!/bin/bash
+# Called on a clean boot disk, never on a serving instance.
+set -Eeuo pipefail
+trap 'echo "DS41 BUILD FAILED finalize line $LINENO" > /dev/ttyS0' ERR
+export LC_ALL=C PYTHONDONTWRITEBYTECODE=1
+cd /opt/basalt
+if [[ $1 == dev ]]; then
+    install -m 644 /opt/ds41/ds41.service /etc/systemd/system/
+    systemctl enable ds41.service
+    chmod 755 /opt/ds41/{boot,start-serving}
+    id ds41 >/dev/null 2>&1 || useradd --system --user-group --groups video --home-dir /mnt/ds41/home --no-create-home --shell /usr/sbin/nologin ds41
+    if [[ -f /opt/ds41/fmx-image ]]; then
+        /opt/ds41/fmx-image --list > /opt/ds41/boot.files
+        cat > /etc/systemd/system/ds41-readahead.service <<'UNIT'
+[Unit]
+Description=Read FMX1 application files while the guest boots
+DefaultDependencies=no
+After=systemd-remount-fs.service
+Before=sysinit.target
+Conflicts=shutdown.target
+
+[Service]
+Type=simple
+RemainAfterExit=yes
+User=ds41
+NoNewPrivileges=yes
+ExecStart=/opt/ds41/fmx-image
+
+[Install]
+WantedBy=sysinit.target
+UNIT
+        systemctl enable ds41-readahead.service
+    fi
+    # Compare runtime files after removing tooling on the prod disk.
+    find bin serve tools data .venv /opt/ds41 -type f ! -name '*.pyc' -print0 |
+        sort -z | xargs -0 sha256sum > /opt/ds41-runtime.sha256
+fi
+printf '%s\n' "$1" > /opt/ds41-image
+sha256sum --quiet -c /opt/ds41-runtime.sha256
+as_server() { HOME=/tmp setpriv --reuid=ds41 --regid=ds41 --init-groups --no-new-privs "$@"; }
+as_server bin/basalt --version
+as_server .venv/bin/python -c 'import numpy, yaml, jinja2'
+as_server test -x /opt/ds41/start-serving
+as_server /usr/bin/python3 -c 'import sys; sys.path.insert(0, "/opt/ds41"); import stream, loader.sidecar'
+as_server /usr/bin/python3 -c 'import sys; sys.path.insert(0, "/opt/ds41"); from ds41_download.source import _load; assert _load("curl")'
+if [[ -f /opt/ds41/loader/fmx_guest.py ]]; then
+    as_server /usr/bin/python3 -c 'import sys; sys.path.insert(0, "/opt/ds41"); import loader.fmx_guest'
+    as_server .venv/bin/python -c 'from serve.doctor import environment_problems; problems = environment_problems(); assert not problems, problems'
+    systemctl is-enabled ds41-readahead.service
+    as_server test -x /opt/ds41/fmx-image
+    as_server xargs -0 -n 100 stat --format=%s < /opt/ds41/boot.files | awk '{n+=$1} END {print "Read-ahead bytes", n}'
+    ldd bin/basalt | grep 'libcurl.so'
+    if [[ $1 == dev ]]; then
+        # The streamed engine retains OpenMP after the compiler is removed.
+        sed -i '/^libgomp1\(:amd64\)\?$/d' /opt/ds41-dev-packages
+    fi
+fi
+as_server /opt/ds41/download --help >/dev/null
+/usr/bin/python3 -c 'import ctypes, requests; ctypes.CDLL("libcuda.so.1"); ctypes.CDLL("libcublas.so.13")'
+test "$(modinfo -k "$(uname -r)" -F version nvidia)" = "$(dpkg-query -W -f='${Version}' nvidia-utils-580-server | cut -d- -f1)"
+test -z "$(find /home -name authorized_keys -size +0c -print -quit)"
+systemctl is-enabled ds41.service
+dpkg-query -W > /opt/ds41-packages.tsv
+apt-get clean
+cloud-init clean --logs --machine-id
+sync
+echo "DS41 PAIR COMPLETE $1" > /dev/ttyS0

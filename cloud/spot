@@ -1,0 +1,19 @@
+#!/bin/bash
+# Explicitly launch one disposable test VM. No model disk or public inference port.
+set -euo pipefail
+zone=${1:-us-central1-b}
+case "$zone" in
+  us-central1-b|us-central1-c|us-central1-f) ;;
+  *) echo "Choose an Iowa G4 zone (b, c or f)" >&2; exit 2 ;;
+esac
+: "${PROJECT:?set PROJECT to your GCP project ID}" "${READER_SA:?set READER_SA to the reader service account email}"
+[[ "$PROJECT" =~ ^[a-z][a-z0-9-]*[a-z0-9]$ ]] || { echo "Invalid PROJECT" >&2; exit 2; }
+gcloud compute instances create ds41-test --project="$PROJECT" --zone="$zone" \
+  --machine-type=g4-standard-48 --image="${IMAGE_PREFIX:-g4-basalt}-v1" --image-project="$PROJECT" \
+  --provisioning-model=SPOT --maintenance-policy=TERMINATE --instance-termination-action=DELETE \
+  --max-run-duration=1h --boot-disk-type=hyperdisk-balanced --boot-disk-size=80GB \
+  --local-ssd=interface=NVME --local-ssd=interface=NVME \
+  --local-ssd=interface=NVME --local-ssd=interface=NVME \
+  --network-interface=network=default,nic-type=GVNIC \
+  --service-account="$READER_SA" \
+  --scopes=storage-ro --metadata="block-project-ssh-keys=TRUE,ds41-project=$PROJECT" --labels=purpose=ds41-test

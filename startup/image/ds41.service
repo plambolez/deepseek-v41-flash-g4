@@ -1,0 +1,13 @@
+[Unit]
+Description=DeepSeek single-G4 cold start
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=exec
+ExecStart=/opt/ds41/boot
+LimitMEMLOCK=infinity
+Restart=no
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,20 @@
+#!/bin/bash
+# A dependency-light default build. The optional GCS SDK target uses Bazel.
+set -euo pipefail
+cd "$(dirname "$0")"
+case ${1:-curl} in
+  curl)
+    tmp=$(mktemp ./libds41_curl.XXXXXX)
+    trap 'rm -f -- "$tmp"' EXIT
+    "${CXX:-c++}" -std=c++17 -O3 -fPIC -shared -pthread -fvisibility=hidden \
+        -Wall -Wextra -Werror client.cpp -lcurl -o "$tmp"
+    chmod 755 "$tmp"
+    mv "$tmp" libds41_curl.so
+    ;;
+  grpc)
+    shift
+    bazel build -c opt --cxxopt=-std=c++17 --host_cxxopt=-std=c++17 "$@" //:libds41_grpc.so
+    install -m 755 bazel-bin/libds41_grpc.so libds41_grpc.so
+    ;;
+  *) echo 'Usage: build [curl|grpc [Bazel build flags...]]' >&2; exit 2 ;;
+esac

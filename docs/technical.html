@@ -1,0 +1,2162 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" class="no-js">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Technical Report · DeepSeek-V4.1-Flash (763B) on One $1.88/hr G4</title>
+  <link rel="icon" href="showcase/system/mark.svg" type="image/svg+xml" />
+  <meta name="author" content="Paul Lambolez" />
+  <meta name="description" content="Running DeepSeek-V4.1-Flash-1214 (763B, 476 GiB) privately at native MXFP4 precision on one $1.88/hr Google Cloud g4-standard-48 Spot VM: about 60 s cold start, 58.9 tok/s plain and 100.1 tok/s with drafting." />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://plambolez.github.io/deepseek-v41-flash-g4/technical.html" />
+  <meta property="og:title" content="Running DeepSeek-V4.1-Flash (763B) on one $1.88/hr G4" />
+  <meta property="og:description" content="DeepSeek-V4.1-Flash (763B, native MXFP4) on one Google Cloud Spot VM: all routed experts packed into 96 GB VRAM and 180 GB RAM, ~60 s cold start, ~60 tok/s plain, ~100 tok/s with drafting, 1,576/1,576 native-weight replay match." />
+  <meta property="og:image" content="https://plambolez.github.io/deepseek-v41-flash-g4/preview.png" />
+  <meta property="og:image:alt" content="Live DeepSeek-V4.1-Flash showcase running on a single $1.88/hr Google Cloud G4 Spot VM." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Running DeepSeek-V4.1-Flash (763B) on one $1.88/hr G4" />
+  <meta name="twitter:description" content="476 GiB native MXFP4 model fitted into one $1.88/hr G4 Spot VM: ~60 s cold start, ~60 tok/s plain, ~100 tok/s with drafting, and exact native-weight replay agreement." />
+  <meta name="twitter:image" content="https://plambolez.github.io/deepseek-v41-flash-g4/preview.png" />
+  <meta name="twitter:image:alt" content="Live DeepSeek-V4.1-Flash showcase running on a single $1.88/hr Google Cloud G4 Spot VM." />
+  <script>
+    (function () {
+      document.documentElement.classList.remove("no-js");
+      try {
+        var saved = localStorage.getItem("ds41-theme");
+        document.documentElement.setAttribute("data-theme", saved || "light");
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    :root {
+      --bg: #fdfdfb;
+      --surface: #ffffff;
+      --surface-alt: #f3f2ec;
+      --surface-code: #f1f0ea;
+      --ink: #181a1f;
+      --ink-secondary: #3f4552;
+      --ink-muted: #59606e;
+      --border: #e1dfd5;
+      --border-strong: #c6c2b4;
+      --accent: #1d4ed8;
+      --accent-soft: rgba(29, 78, 216, 0.08);
+      --teal: #0f766e;
+      --teal-soft: rgba(15, 118, 110, 0.09);
+      --amber: #9a3412;
+      --amber-soft: rgba(154, 52, 18, 0.09);
+      --bar-muted: #5b6678;
+      --bar-plain: #1d4ed8;
+      --bar-spec: #0f766e;
+      --seg-slate-1: #475569;
+      --seg-slate-2: #334155;
+      --seg-blue: #1d4ed8;
+      --seg-teal: #0f766e;
+      --seg-amber: #9a3412;
+      --seg-orange: #b45309;
+      --line-before: #64748b;
+      --line-after: #0f766e;
+      --line-goal: #b45309;
+      --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --serif: "Iowan Old Style", "Palatino Linotype", Georgia, Cambria, serif;
+      --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+      --measure: 760px;
+      --wide: 860px;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0c1016;
+      --surface: #131922;
+      --surface-alt: #19212d;
+      --surface-code: #101620;
+      --ink: #edf2f8;
+      --ink-secondary: #bcc8d8;
+      --ink-muted: #90a0b6;
+      --border: #233040;
+      --border-strong: #37495e;
+      --accent: #60a5fa;
+      --accent-soft: rgba(96, 165, 250, 0.14);
+      --teal: #2dd4bf;
+      --teal-soft: rgba(45, 212, 191, 0.12);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.13);
+      --bar-muted: #8494ab;
+      --bar-plain: #60a5fa;
+      --bar-spec: #2dd4bf;
+      --seg-slate-1: #475569;
+      --seg-slate-2: #334155;
+      --seg-blue: #1d4ed8;
+      --seg-teal: #0f766e;
+      --seg-amber: #9a3412;
+      --seg-orange: #b45309;
+      --line-before: #94a3b8;
+      --line-after: #2dd4bf;
+      --line-goal: #fbbf24;
+    }
+
+    * { box-sizing: border-box; }
+    @media (prefers-reduced-motion: no-preference) {
+      html { scroll-behavior: smooth; }
+    }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 16px;
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    code, .mono {
+      font-family: var(--mono);
+      font-size: 0.87em;
+    }
+    p code, li code, td code, figcaption code {
+      background: var(--surface-code);
+      border: 1px solid var(--border);
+      padding: 0.08em 0.35em;
+      border-radius: 4px;
+    }
+    .num { font-variant-numeric: tabular-nums; }
+
+    /* Sticky header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: color-mix(in srgb, var(--bg) 94%, transparent);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: var(--wide);
+      margin: 0 auto;
+      padding: 0.58rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .topbar-title {
+      font-size: 0.88rem;
+      font-weight: 650;
+      color: var(--ink);
+      white-space: nowrap;
+      text-decoration: none;
+    }
+    .topbar-title:hover { color: var(--accent); text-decoration: none; }
+    .nav {
+      display: flex;
+      gap: 0.72rem;
+      font-size: 0.8rem;
+      flex-wrap: nowrap;
+    }
+    .nav a {
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+    .nav a:hover { color: var(--ink); text-decoration: none; }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-shrink: 0;
+    }
+    .repo-pill {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-secondary);
+      border-radius: 6px;
+      padding: 0.24rem 0.58rem;
+      font-size: 0.77rem;
+      font-weight: 600;
+      white-space: nowrap;
+      text-decoration: none;
+    }
+    .repo-pill:hover { border-color: var(--border-strong); color: var(--ink); text-decoration: none; }
+
+    .theme-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-secondary);
+      border-radius: 6px;
+      padding: 0.24rem 0.6rem;
+      font-size: 0.77rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .theme-btn:hover { border-color: var(--border-strong); color: var(--ink); }
+
+    @media (max-width: 820px) {
+      .topbar-inner {
+        flex-wrap: wrap;
+        padding: 0.52rem 0.95rem;
+        row-gap: 0.42rem;
+      }
+      .nav {
+        order: 3;
+        width: 100%;
+        flex-wrap: wrap;
+        gap: 0.28rem 0.72rem;
+        padding-top: 0.34rem;
+        border-top: 1px solid var(--border);
+        font-size: 0.78rem;
+      }
+    }
+
+    /* Article layout */
+    article {
+      max-width: var(--wide);
+      margin: 0 auto;
+      padding: 2.35rem 1.25rem 4.2rem;
+      scroll-margin-top: 5rem;
+    }
+    @media (max-width: 640px) {
+      article { padding: 1.65rem 0.95rem 3.5rem; }
+    }
+
+    .meta-line {
+      font-size: 0.86rem;
+      color: var(--ink-muted);
+      margin-bottom: 0.68rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+    }
+    .meta-line a { color: var(--ink-secondary); font-weight: 550; }
+    .meta-line a:hover { color: var(--accent); }
+
+    h1 {
+      font-family: var(--serif);
+      font-size: clamp(1.82rem, 3.8vw, 2.52rem);
+      line-height: 1.16;
+      letter-spacing: -0.02em;
+      margin: 0 0 1rem;
+      font-weight: 700;
+      max-width: 24ch;
+    }
+
+    .abstract {
+      font-size: 1.03rem;
+      line-height: 1.66;
+      color: var(--ink-secondary);
+      margin: 0 0 0.85rem;
+      max-width: var(--measure);
+    }
+    .abstract + .abstract {
+      margin-bottom: 1.35rem;
+    }
+
+    .toc {
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 0.82rem 0;
+      margin: 1.2rem 0 2.1rem;
+      font-size: 0.86rem;
+      color: var(--ink-muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem 1.05rem;
+      max-width: var(--measure);
+    }
+    .toc strong { color: var(--ink); font-weight: 600; }
+    .toc a { color: var(--ink-secondary); }
+    .toc a:hover { color: var(--accent); }
+
+    section {
+      margin-top: 2.9rem;
+      scroll-margin-top: 4.5rem;
+    }
+    #repo {
+      scroll-margin-top: 4.5rem;
+    }
+    @media (max-width: 820px) {
+      section, #repo {
+        scroll-margin-top: 7.75rem;
+      }
+    }
+
+    h2 {
+      font-family: var(--serif);
+      font-size: clamp(1.36rem, 2.6vw, 1.72rem);
+      line-height: 1.25;
+      letter-spacing: -0.015em;
+      margin: 0 0 0.85rem;
+      padding-bottom: 0.35rem;
+      border-bottom: 1px solid var(--border);
+      font-weight: 700;
+      max-width: var(--measure);
+    }
+
+    h3 {
+      font-size: 1.03rem;
+      line-height: 1.35;
+      margin: 1.45rem 0 0.45rem;
+      font-weight: 650;
+      max-width: var(--measure);
+    }
+
+    p {
+      margin: 0 0 0.95rem;
+      max-width: var(--measure);
+      color: var(--ink);
+    }
+
+    ul, ol {
+      margin: 0 0 1.05rem;
+      padding-left: 1.3rem;
+      max-width: var(--measure);
+    }
+    li { margin-bottom: 0.48rem; }
+
+    .note {
+      border-left: 3px solid var(--border-strong);
+      padding: 0.65rem 1rem;
+      background: var(--surface-alt);
+      margin: 1.15rem 0;
+      max-width: var(--measure);
+      font-size: 0.92rem;
+      color: var(--ink-secondary);
+    }
+    .note-warn {
+      border-left-color: var(--amber);
+      background: var(--amber-soft);
+      color: var(--ink);
+    }
+    .note strong { color: var(--ink); }
+
+    /* Tables with overflow-driven scroll hint */
+    .table-block {
+      margin: 1rem 0 1.2rem;
+    }
+    .table-scroll-hint {
+      display: none;
+      font-size: 0.74rem;
+      color: var(--ink-muted);
+      margin: 0 0 0.3rem;
+      text-align: right;
+    }
+    .table-block.is-overflowing .table-scroll-hint {
+      display: block;
+    }
+    .table-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      position: relative;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 0.56rem 0.72rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    @media (max-width: 640px) {
+      table { font-size: 0.82rem; }
+      th, td { padding: 0.48rem 0.52rem; }
+    }
+    tr:last-child td { border-bottom: 0; }
+    th {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+      font-weight: 650;
+      background: var(--surface-alt);
+    }
+    td.r, th.r { text-align: right; white-space: nowrap; }
+    tr.row-hl td { background: var(--teal-soft); }
+
+    .caption {
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+      margin: -0.65rem 0 1.2rem;
+      max-width: var(--measure);
+    }
+    .data-cite {
+      font-size: 0.79rem;
+      color: var(--ink-muted);
+      margin: 0.75rem 0 0;
+      padding-top: 0.55rem;
+      border-top: 1px solid var(--border);
+    }
+    .data-cite a { color: var(--ink-secondary); text-decoration: underline; text-underline-offset: 2px; }
+    .data-cite a:hover { color: var(--accent); }
+
+    /* Collapsible details */
+    details {
+      margin: 1.15rem 0;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+    }
+    details summary {
+      padding: 0.76rem 1rem;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.92rem;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      user-select: none;
+    }
+    details summary::-webkit-details-marker { display: none; }
+    details summary::after {
+      content: "Expand";
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+    details[open] summary {
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-alt);
+    }
+    details[open] summary::after { content: "Collapse"; }
+    .details-body { padding: 1rem 1.05rem; }
+
+    /* Figure / Chart boxes */
+    figure.figure {
+      margin: 1.25rem 0 1.45rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      padding: 1.1rem 1.2rem;
+    }
+    @media (max-width: 640px) {
+      figure.figure { padding: 0.9rem 0.85rem; }
+    }
+    .figure-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.65rem;
+      margin-bottom: 0.95rem;
+    }
+    .figure-title {
+      font-weight: 650;
+      font-size: 0.95rem;
+      color: var(--ink);
+    }
+    .figure-sub {
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+    }
+
+    .tabs {
+      display: inline-flex;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .tab-btn {
+      border: 0;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 0.28rem 0.65rem;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .tab-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+    .tab-btn[aria-selected="true"] {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+    }
+    .no-js .tabs { display: none; }
+    .no-js .tab-panel.hidden { display: block !important; margin-top: 1.15rem; padding-top: 0.95rem; border-top: 1px solid var(--border); }
+    .no-js-heading {
+      display: none;
+      font-size: 0.82rem;
+      font-weight: 650;
+      color: var(--ink-muted);
+      margin: 0 0 0.65rem;
+    }
+    .no-js .no-js-heading { display: block; }
+
+    /* Bars */
+    .bar-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.72rem;
+    }
+    .bar-row {
+      display: grid;
+      grid-template-columns: 205px 1fr 86px;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .ladder-row {
+      display: grid;
+      grid-template-columns: 205px 1fr 122px 128px;
+      align-items: center;
+      gap: 0.65rem;
+    }
+    .ladder-head {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+      font-weight: 650;
+      padding-bottom: 0.35rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 0.25rem;
+    }
+    @media (max-width: 680px) {
+      .bar-row, .ladder-row {
+        grid-template-columns: 1fr;
+        gap: 0.22rem;
+      }
+      .ladder-head { display: none; }
+      .bar-val, .ladder-meta { text-align: left !important; }
+    }
+    .bar-label {
+      font-size: 0.85rem;
+      font-weight: 550;
+      line-height: 1.28;
+    }
+    .bar-label small {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--ink-muted);
+      font-weight: 400;
+    }
+    .bar-track {
+      position: relative;
+      height: 22px;
+      background: var(--surface-alt);
+      border-radius: 4px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 3px;
+      min-width: 6px;
+    }
+    .bar-val {
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-align: right;
+      white-space: nowrap;
+    }
+    .ladder-meta {
+      font-size: 0.81rem;
+      color: var(--ink-secondary);
+      text-align: right;
+      line-height: 1.25;
+    }
+    .ladder-meta small {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--ink-muted);
+    }
+
+    /* True log10 tick positioning (1 to 2,000 GB/s: log10(2000)=3.30103) */
+    .log-axis {
+      position: relative;
+      height: 1.15rem;
+      font-size: 0.71rem;
+      color: var(--ink-muted);
+      margin-top: 0.1rem;
+    }
+    .log-tick {
+      position: absolute;
+      top: 0;
+      transform: translateX(-50%);
+      white-space: nowrap;
+    }
+    .log-tick.start { left: 0; transform: none; }
+    .log-tick.t10 { left: 30.3%; }
+    .log-tick.t100 { left: 60.6%; }
+    .log-tick.t1000 { left: 90.9%; }
+
+    .dual-track {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .mini-track {
+      position: relative;
+      height: 12px;
+      background: var(--surface-alt);
+      border-radius: 3px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .mini-fill { height: 100%; border-radius: 2px; }
+    .marker-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 1.5px;
+      background: var(--ink-muted);
+      opacity: 0.55;
+      pointer-events: none;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem 0.95rem;
+      font-size: 0.79rem;
+      color: var(--ink-muted);
+      margin-top: 0.75rem;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    /* Stacked cold-start bar */
+    .timeline-bar {
+      display: flex;
+      height: 34px;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid var(--border-strong);
+      margin: 0.6rem 0 0.55rem;
+    }
+    .timeline-seg {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      font-size: 0.76rem;
+      font-weight: 650;
+      white-space: nowrap;
+      overflow: hidden;
+      padding: 0 4px;
+      border-right: 1px solid rgba(255, 255, 255, 0.22);
+    }
+    .timeline-seg:last-child { border-right: 0; }
+    @media (max-width: 520px) {
+      .timeline-seg { font-size: 0.7rem; }
+      .seg-hide-sm { display: none; }
+    }
+    .bg-engram {
+      margin-top: 0.55rem;
+      padding: 0.55rem 0.75rem;
+      border-radius: 6px;
+      border: 1px dashed var(--border-strong);
+      background: var(--surface-alt);
+      font-size: 0.83rem;
+      color: var(--ink-secondary);
+    }
+
+    /* Responsive scrollable SVG container so phone labels stay legible */
+    .svg-scroll {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .chart-svg {
+      width: 100%;
+      min-width: 560px;
+      height: auto;
+      display: block;
+    }
+
+    /* Responsive Memory Diagram (true-to-scale bars + 3-lane flow) */
+    .mem-section-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+      margin: 0 0 0.7rem;
+    }
+    .mem-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 0.95rem;
+    }
+    .mem-row {
+      display: grid;
+      grid-template-columns: 122px 1fr;
+      gap: 0.75rem;
+      align-items: start;
+    }
+    @media (max-width: 600px) {
+      .mem-row { grid-template-columns: 1fr; gap: 0.3rem; }
+    }
+    .mem-row-name {
+      font-size: 0.85rem;
+      font-weight: 650;
+      line-height: 1.25;
+      padding-top: 0.2rem;
+    }
+    .mem-row-name small {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 400;
+      color: var(--ink-muted);
+    }
+    .mem-bar {
+      display: flex;
+      height: 30px;
+      width: 100%;
+      background: var(--surface-alt);
+      border: 1px solid var(--border-strong);
+      border-radius: 5px;
+      overflow: hidden;
+    }
+    .mem-seg {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      font-size: 0.75rem;
+      font-weight: 650;
+      white-space: nowrap;
+      overflow: hidden;
+      padding: 0 5px;
+      border-right: 1px solid rgba(255, 255, 255, 0.25);
+    }
+    .mem-seg:last-child { border-right: 0; }
+    .mem-sub {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.3rem 0.9rem;
+      font-size: 0.77rem;
+      color: var(--ink-secondary);
+      margin-top: 0.32rem;
+    }
+    .mem-divider {
+      border: 0;
+      border-top: 1px solid var(--border);
+      margin: 1.25rem 0 1.05rem;
+    }
+
+    /* Parallel 3-lane execution flow with directional arrows */
+    .flow-grid {
+      display: grid;
+      grid-template-columns: 112px 16px 1fr 16px 116px;
+      gap: 0.45rem;
+      align-items: center;
+    }
+    .flow-arrow {
+      text-align: center;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+      user-select: none;
+    }
+    .flow-node {
+      background: var(--surface-alt);
+      border: 1px solid var(--border-strong);
+      border-radius: 7px;
+      padding: 0.65rem 0.55rem;
+      text-align: center;
+      font-size: 0.8rem;
+      line-height: 1.3;
+    }
+    .flow-node strong {
+      display: block;
+      font-size: 0.83rem;
+      margin-bottom: 0.15rem;
+    }
+    .flow-node span { color: var(--ink-muted); font-size: 0.74rem; }
+    .flow-lanes {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+    .flow-lane {
+      border-radius: 6px;
+      padding: 0.48rem 0.72rem;
+      font-size: 0.81rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.2rem 0.65rem;
+      border: 1px solid var(--border);
+    }
+    .flow-lane strong { color: var(--ink); }
+    .flow-lane span { color: var(--ink-secondary); }
+    .lane-blue { background: var(--accent-soft); border-color: var(--accent); }
+    .lane-teal { background: var(--teal-soft); border-color: var(--teal); }
+    .lane-amber { background: var(--amber-soft); border-color: var(--amber); }
+
+    @media (max-width: 660px) {
+      .flow-grid {
+        grid-template-columns: 1fr;
+        gap: 0.35rem;
+      }
+      .flow-arrow { transform: rotate(90deg); font-size: 0.9rem; line-height: 1; }
+      .flow-node { text-align: left; padding: 0.55rem 0.75rem; }
+      .flow-node strong { display: inline; margin-right: 0.4rem; }
+    }
+
+    /* Concept entries for What worked / What didn't */
+    .concept-list {
+      margin: 0.75rem 0 1.35rem;
+      max-width: var(--measure);
+    }
+    .concept-item {
+      padding: 0.68rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .concept-item:last-child { border-bottom: 0; }
+    .concept-item h4 {
+      margin: 0 0 0.25rem;
+      font-size: 0.96rem;
+      font-weight: 650;
+      color: var(--ink);
+    }
+    .concept-item p {
+      margin: 0;
+      font-size: 0.92rem;
+      color: var(--ink-secondary);
+    }
+
+    footer {
+      max-width: var(--wide);
+      margin: 0 auto;
+      padding: 1.75rem 1.25rem 3rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.83rem;
+      color: var(--ink-muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.85rem;
+    }
+
+    .hidden { display: none !important; }
+
+    @page {
+      size: A4;
+      margin: 14mm 13mm;
+    }
+
+    @media print {
+      :root, [data-theme="dark"] {
+        --bg: #ffffff;
+        --surface: #ffffff;
+        --surface-alt: #f3f2ec;
+        --surface-code: #f1f0ea;
+        --ink: #181a1f;
+        --ink-secondary: #3f4552;
+        --ink-muted: #59606e;
+        --border: #dcdad0;
+        --border-strong: #c6c2b4;
+        --accent: #1d4ed8;
+        --accent-soft: rgba(29, 78, 216, 0.08);
+        --teal: #0f766e;
+        --teal-soft: rgba(15, 118, 110, 0.09);
+        --amber: #9a3412;
+        --amber-soft: rgba(154, 52, 18, 0.09);
+        --bar-muted: #5b6678;
+        --bar-plain: #1d4ed8;
+        --bar-spec: #0f766e;
+        --line-before: #64748b;
+        --line-after: #0f766e;
+        --line-goal: #b45309;
+      }
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      body {
+        background: #ffffff;
+        color: #181a1f;
+        font-size: 13px;
+        line-height: 1.55;
+      }
+      article {
+        padding: 0 0 0.8rem;
+        max-width: none;
+      }
+      footer {
+        padding: 0.9rem 0 0;
+        max-width: none;
+      }
+      section {
+        margin-top: 1.65rem;
+      }
+      h2, h3 {
+        break-after: avoid;
+      }
+      .topbar, .tabs, .table-scroll-hint, details summary::after { display: none !important; }
+      .tab-panel.hidden { display: block !important; margin-top: 0.9rem; padding-top: 0.75rem; border-top: 1px solid var(--border); }
+      .no-js-heading { display: block !important; }
+      .chart-svg { min-width: 0; width: 100%; }
+      .svg-scroll { overflow: visible; }
+      figure.figure, .table-wrap, details, .concept-item, .bar-row, .ladder-row, tr { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="index.html" class="topbar-title">← Showcase</a>
+      <nav class="nav" aria-label="Sections">
+        <a href="#memory">Memory</a>
+        <a href="#cold-start">Cold Start</a>
+        <a href="#decode">Decode</a>
+        <a href="#prefill">Prefill</a>
+        <a href="#findings">Findings</a>
+        <a href="#alternatives">Alternatives</a>
+        <a href="#dev">Built</a>
+        <a href="#repo">Repo</a>
+      </nav>
+      <div class="topbar-actions">
+        <a class="repo-pill" href="https://github.com/plambolez/deepseek-v41-flash-g4" target="_blank" rel="noopener">GitHub</a>
+        <button class="theme-btn" id="themeToggle" type="button" aria-label="Toggle color theme">Dark</button>
+      </div>
+    </div>
+  </header>
+
+  <article id="top">
+
+    <!-- HEADER / SUMMARY -->
+    <div class="meta-line">
+      <a href="https://github.com/plambolez" target="_blank" rel="noopener">Paul Lambolez</a>
+      <span>·</span>
+      <span>December 2026</span>
+      <span>·</span>
+      <a href="index.html">Visual showcase</a>
+      <span>·</span>
+      <a href="showcase/system/index.html">Interactive cutaway</a>
+      <span>·</span>
+      <a href="https://github.com/plambolez/deepseek-v41-flash-g4" target="_blank" rel="noopener">Source code on GitHub</a>
+    </div>
+
+    <h1>Running DeepSeek-V4.1-Flash (763B) on one $1.88/hr G4</h1>
+
+    <p class="abstract">
+      I wanted to run DeepSeek-V4.1-Flash-1214 (763 billion parameters, 476 GiB on disk) privately without reducing its native MXFP4 weight precision. The target machine is a single Google Cloud <code style="white-space:nowrap">g4-standard-48</code> Spot VM in Iowa ($1.88/hour), with 96 GB of GPU memory and 180 GB of RAM.
+    </p>
+    <p class="abstract">
+      The project follows one premise: <strong>one known machine, one fixed model, everything fitted to them</strong>. I modified Basalt to pack all 15,360 routed experts into VRAM and RAM with zero expert disk spill, overlap GPU, CPU, and PCIe work, and stream weights straight from regional storage. A fresh Spot VM answered its first prompt in about a minute and generated ~60 tok/s plain or ~100 tok/s with speculative drafting once local.
+    </p>
+
+    <div class="table-block">
+      <div class="table-scroll-hint">Scroll table horizontally →</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Metric</th>
+              <th>Result</th>
+              <th>Measurement scope</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><a href="#cold-start"><strong>Cold start</strong></a></td>
+              <td class="num"><strong>60.4 s</strong> (61.6 s from CLI)</td>
+              <td>Fresh Spot VM w/ drafting, short 16-token prompt (<a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/startup/results/dspark.md" target="_blank" rel="noopener">dspark.md</a>); slower boot took 115.1 s</td>
+            </tr>
+            <tr>
+              <td><a href="#decode"><strong>Warm generation (decode)</strong></a></td>
+              <td class="num"><strong>58.9 / 100.1 tok/s</strong></td>
+              <td>Plain / speculative across 4 fixtures, 131K ceiling (<a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/quant/fast/kernels.md#decode" target="_blank" rel="noopener">kernels.md</a>; matched in <a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/startup/results/dspark.md#decode-and-native-comparison" target="_blank" rel="noopener">dspark.md</a>)</td>
+            </tr>
+            <tr>
+              <td><a href="#prefill"><strong>Long-document reading (prefill)</strong></a></td>
+              <td class="num"><strong>2,958 tok/s at 260K</strong></td>
+              <td>251,865 uncached + 8,192 reused tokens; separate 262K trial, default cap is 131K (<a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/quant/fast/foreground.md" target="_blank" rel="noopener">foreground.md</a>)</td>
+            </tr>
+            <tr>
+              <td><a href="#limits"><strong>Native-weight replay</strong></a></td>
+              <td class="num"><strong>1,576 / 1,576 exact</strong></td>
+              <td>Returned tokens, finish reasons &amp; top-5 logprobs across 12 answers (8 distinct prompts, 4 repeated after handoff; observed routes, <a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/startup/results/engram.md" target="_blank" rel="noopener">engram.md</a>)</td>
+            </tr>
+            <tr>
+              <td><a href="#alternatives"><strong>Operating cost</strong></a></td>
+              <td class="num"><strong>$1.88/hr</strong> Spot</td>
+              <td>Iowa Spot (Dec 2026) + ~$14.50/mo regional storage + 2–3¢ reads/launch</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <p class="caption">
+      Each headline figure links to its underlying G4 run in the repository.
+    </p>
+
+    <nav class="toc" aria-label="Contents">
+      <strong>Contents:</strong>
+      <a href="#memory">1. How 476 GiB fits</a>
+      <a href="#cold-start">2. Cold start (60s target)</a>
+      <a href="#decode">3. Decode &amp; comparisons</a>
+      <a href="#prefill">4. Prefill &amp; switching</a>
+      <a href="#findings">5. What worked &amp; didn't</a>
+      <a href="#alternatives">6. Alternatives &amp; G4 fit</a>
+      <a href="#dev">7. How it was built</a>
+      <a href="#limits">8. Limits</a>
+      <a href="#repo">9. Reuse &amp; repo map</a>
+    </nav>
+
+    <!-- 1. HOW 476 GiB FITS -->
+    <section id="memory">
+      <h2>1. How 476 GiB fits on one machine with zero expert disk reads</h2>
+
+      <p>
+        Most inference engines have to run on many cards and many machines, carrying compatibility layers and margins that cost speed and memory. Specializing to one fixed model and one known machine lets me move slow work (repacking weights) offline and size every tier to the guest's exact capacities.
+      </p>
+      <p>
+        First, separate the <strong>on-disk model files (475.67 GiB)</strong> from the <strong>runtime memory budget</strong>. The two-part native Basalt pack breaks down into three parts (<a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/MODEL.md#what-a-token-uses" target="_blank" rel="noopener">MODEL.md</a>):
+      </p>
+      <ol>
+        <li><strong>Routed experts (268.95 GiB across 15,360 experts):</strong> 40 layers × 384 experts, 6 routed experts active per layer (240 selections per token). Uncompressed, 269 GiB overflows VRAM + RAM onto disk once you leave room for non-expert weights, KV cache, workspaces, and Linux.</li>
+        <li><strong>Engram lookup table (188.83 GiB / 203 GB):</strong> Token-history tables queried at layers 1 and 14 (48 logical rows per token). Because reads are sparse, the table stays on local NVMe RAID 0 without stalling decode once downloaded.</li>
+        <li><strong>Other weights and metadata (17.89 GiB):</strong> Dense layers, embeddings, output head, vision projector, and the DSpark drafter. At runtime, those active non-expert components plus the KV cache (<code>--kv fp8</code>: packed FP4 compressed latents and FP8 local rings) and workspaces use roughly <strong>15 GiB</strong> on the GPU.</li>
+      </ol>
+
+      <h3>Step 1: Value-exact expert packing (FMX1, no sub-MXFP4 quantization)</h3>
+      <p>
+        Native MXFP4 takes 4.25 bits per weight (4-bit values plus an 8-bit shared exponent per 32 weights). Almost all exponents fall into two values (120 and 121). The custom <strong>FMX1</strong> archive packs common exponents and entropy-codes the GPU weight stream (normalizing <code>-0.0 → +0.0</code>), shrinking all 15,360 routed experts from 269 GiB down to <strong>about 242 GiB</strong> and recovering ~26.5 GiB without altering numerical values.
+      </p>
+
+      <div class="table-block">
+        <div class="table-scroll-hint">Scroll table horizontally →</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Format</th>
+                <th class="r">Bits / weight</th>
+                <th class="r">All 15,360 experts</th>
+                <th>Reconstruction &amp; status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Original MXFP4</td>
+                <td class="r num">4.25</td>
+                <td class="r num">269.0 GiB</td>
+                <td>Reference</td>
+              </tr>
+              <tr>
+                <td>Processor format (compact exponents)</td>
+                <td class="r num">4.03</td>
+                <td class="r num">255.2 GiB</td>
+                <td>Bit-exact · direct AVX-512 dots on CPU</td>
+              </tr>
+              <tr class="row-hl">
+                <td><strong>Card format (row-packed + entropy-coded)</strong></td>
+                <td class="r num"><strong>3.69</strong></td>
+                <td class="r num"><strong>234 GiB eq.</strong></td>
+                <td><strong>Value-exact (<code>-0.0 → +0.0</code>) · decoded on GPU</strong></td>
+              </tr>
+              <tr>
+                <td>Best offline value-exact test (4-state rANS)</td>
+                <td class="r num">3.64</td>
+                <td class="r num">230.1 GiB</td>
+                <td>Smallest value-exact test (bit-exact was 3.75); offline reference only</td>
+              </tr>
+              <tr>
+                <td><em>Rejected 3-bit palette (offline probe)</em></td>
+                <td class="r num"><em>3.25</em></td>
+                <td class="r num"><em>205.8 GiB</em></td>
+                <td><em>11.0% RMS weight error; discarded</em></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <p class="caption">
+        Combining the processor format (warm experts) with the card format (hot and cold experts) brings all 15,360 experts to ~242 GiB. The 3.64 bpw row is the smallest value-exact encoding tested offline. Data: <a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/quant/cpu.md#full-scans" target="_blank" rel="noopener">quant/cpu.md</a>, <a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/quant/fast/wave3.md#archive" target="_blank" rel="noopener">wave3.md</a>.
+      </p>
+
+      <h3>Step 2: Initial three-pool layout and runtime adaptation</h3>
+      <p>
+        Rather than uploading every main-memory expert over PCIe on every token, the archive splits each layer's 384 experts across three initial pools that execute concurrently:
+      </p>
+
+      <div class="table-block">
+        <div class="table-scroll-hint">Scroll table horizontally →</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Initial archive pool (per layer)</th>
+                <th class="r">Footprint</th>
+                <th>Where they run</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>131 hot</strong></td>
+                <td class="r num">~80 GiB in VRAM</td>
+                <td>GPU (decoded on the GPU)</td>
+              </tr>
+              <tr>
+                <td><strong>145 warm</strong></td>
+                <td class="r num">~96 GiB in RAM</td>
+                <td>CPU (23 Zen 5 threads; only activations cross PCIe)</td>
+              </tr>
+              <tr>
+                <td><strong>108 cold</strong></td>
+                <td class="r num">~66 GiB in RAM</td>
+                <td>Streamed to GPU over PCIe Gen 5 when selected</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <p>
+        Two mechanisms refine that initial 131 / 145 / 108 split. At <strong>load time</strong> (when drafting is enabled), eight seats per layer on the card reserve space for the busiest compact CPU experts, displacing paired packets back to host RAM within the same VRAM budget (no duplicate copies). That explains why the live console reports <strong>5,216</strong> experts in VRAM rather than 40 × 131 = 5,240: 344 paired packets are displaced to make room for 320 compact seats (<code>5,240 − 344 + 320 = 5,216</code>). At <strong>runtime</strong>, busy cold experts swap homes with idle paired experts on the card, changing occupants without changing that count.
+      </p>
+
+      <figure class="figure">
+        <div class="figure-head">
+          <div>
+            <div class="figure-title">Memory map (to scale on guest-visible capacities) and parallel token step</div>
+            <div class="figure-sub">Top: initial archive placement sized to guest-visible VRAM (95.6 GiB), RAM (176.9 GiB), and raw local SSD (1,500 GiB). Bottom: three hardware paths overlapping per layer.</div>
+          </div>
+        </div>
+
+        <div class="mem-section-label">1. Initial placement to scale per device (0 bytes of routed experts on disk)</div>
+        <div class="mem-rows">
+          <div class="mem-row">
+            <div class="mem-row-name">Graphics card<small>95.6 GiB total</small></div>
+            <div>
+              <div class="mem-bar" role="img" aria-label="Graphics card 95.6 GiB: about 15 GiB non-expert weights and KV cache (15.7%), about 80.1 GiB for 131 initial hot experts (83.8%)">
+                <div class="mem-seg" style="width:15.7%;background:var(--seg-slate-2);" title="Non-expert weights, KV, workspace (~15 GiB)"><span class="seg-hide-sm">~15G</span></div>
+                <div class="mem-seg" style="width:83.8%;background:var(--seg-blue);" title="131 initial hot experts (~80.1 GiB incl. swap padding &amp; 8 compact move seats)">131 hot experts (~80 GiB)</div>
+              </div>
+              <div class="mem-sub">
+                <span class="legend-item"><span class="swatch" style="background:var(--seg-slate-2)"></span>Non-expert weights, KV &amp; workspace (~15 GiB)</span>
+                <span class="legend-item"><span class="swatch" style="background:var(--seg-blue)"></span>131 hot experts / layer (~80 GiB; 8 seats move warm experts onto card)</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mem-row">
+            <div class="mem-row-name">Main memory<small>176.9 GiB usable</small></div>
+            <div>
+              <div class="mem-bar" role="img" aria-label="Main memory 176.9 GiB: about 96 GiB for 145 warm CPU experts (54.4%), about 66 GiB for 108 cold DMA experts (37.3%), remainder OS and headroom">
+                <div class="mem-seg" style="width:54.4%;background:var(--seg-teal);" title="145 warm CPU experts (~96 GiB)"><span class="seg-hide-sm">145 warm (</span>~96 GiB<span class="seg-hide-sm">)</span></div>
+                <div class="mem-seg" style="width:37.3%;background:var(--seg-amber);" title="108 cold DMA experts (~66 GiB)"><span class="seg-hide-sm">108 cold (</span>~66 GiB<span class="seg-hide-sm">)</span></div>
+              </div>
+              <div class="mem-sub">
+                <span class="legend-item"><span class="swatch" style="background:var(--seg-teal)"></span>145 warm experts (~96 GiB, run on CPU)</span>
+                <span class="legend-item"><span class="swatch" style="background:var(--seg-amber)"></span>108 cold experts (~66 GiB, pinned for PCIe)</span>
+                <span class="legend-item">Remainder: Linux, caches &amp; headroom</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mem-row">
+            <div class="mem-row-name">Local disks<small>1,500 GiB RAID 0</small></div>
+            <div>
+              <div class="mem-bar" role="img" aria-label="Local disks 1,500 GiB raw RAID 0: about 207 GiB for Engram lookup table plus staged dense, vision, and drafter files (13.8%), rest unused scratch">
+                <div class="mem-seg" style="width:13.8%;background:var(--seg-slate-1);" title="Engram (189 GiB) + staged non-expert weights (~18 GiB)"><span class="seg-hide-sm">~207G</span></div>
+              </div>
+              <div class="mem-sub">
+                <span class="legend-item"><span class="swatch" style="background:var(--seg-slate-1)"></span>Engram (189 GiB) + staged dense/vision/drafter (~18 GiB)</span>
+                <span class="legend-item">0 B routed experts on disk · rest unused scratch</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <hr class="mem-divider" />
+
+        <div class="mem-section-label">2. One token step: three hardware paths overlap per layer (6 routed experts)</div>
+        <div class="flow-grid">
+          <div class="flow-node">
+            <strong>Layer router</strong>
+            <span>picks 6 of 384</span>
+          </div>
+          <div class="flow-arrow" aria-hidden="true">→</div>
+          <div class="flow-lanes">
+            <div class="flow-lane lane-blue">
+              <strong>Card (131 hot)</strong>
+              <span>Decoded on-the-fly (1,597 GB/s published GDDR7)</span>
+            </div>
+            <div class="flow-lane lane-teal">
+              <strong>Processor (145 warm)</strong>
+              <span>23 Zen 5 threads (168 GB/s reader probe; activations only)</span>
+            </div>
+            <div class="flow-lane lane-amber">
+              <strong>PCIe (108 cold)</strong>
+              <span>Pinned RAM → card (56 GB/s probe) + swaps</span>
+            </div>
+          </div>
+          <div class="flow-arrow" aria-hidden="true">→</div>
+          <div class="flow-node">
+            <strong>Sum &amp; next</strong>
+            <span>combine &amp; next layer</span>
+          </div>
+        </div>
+        <figcaption class="data-cite">
+          Host reader + PCIe probes ran concurrently at 224 GB/s combined. Data: <a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/G4.md#observed-on-the-first-spot-vm" target="_blank" rel="noopener">G4.md</a> · <a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/MODEL.md#what-a-token-uses" target="_blank" rel="noopener">MODEL.md</a> · <a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/quant/fast/wave3.md#archive" target="_blank" rel="noopener">wave3.md</a> · <a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/quant/fast/zen5.md" target="_blank" rel="noopener">zen5.md</a> · <a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/quant/fast/phase2.md" target="_blank" rel="noopener">phase2.md</a> · <a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/basalt/src/fmx/residency.hpp" target="_blank" rel="noopener">residency.hpp</a>
+        </figcaption>
+      </figure>
+    </section>
+
+    <!-- 2. COLD START -->
+    <section id="cold-start">
+      <h2>2. Cold start: hitting the 60-second target on Spot</h2>
+
+      <p>
+        Spot VMs are cheap and require no enterprise quota, though some launches hit zone stockouts and have to retry in another zone. Because a Spot instance is spun up on demand and can be reclaimed, fast cold startup was my first goal. I aimed for <strong>60 seconds end-to-end</strong> when capacity is available promptly, counting from the successful VM request through Google provisioning and Linux boot to the first visible answer on a short prompt.
+      </p>
+
+      <h3>Network beats local disk</h3>
+      <p>
+        Normally local SSD beats the network. On a G4 inside Google Cloud, the opposite holds: same-region Cloud Storage streams up to <strong>12× faster</strong> than the local SSD write limit on good launches, while small random network batches take roughly <strong>three orders of magnitude longer</strong> than typical local SSD reads. That dictated the loading architecture: large expert shards stream straight from Cloud Storage into RAM and VRAM, while small per-token Engram lookups live on local NVMe RAID 0.
+      </p>
+
+      <figure class="figure">
+        <div class="figure-head">
+          <div>
+            <div class="figure-title">G4 data paths: throughput (log scale) and small-read latency</div>
+            <div class="figure-sub">Log10 scale from 1 to 2,000 GB/s · provenance labeled as published, measured, or typical</div>
+          </div>
+        </div>
+        <div class="bar-list">
+          <div class="ladder-row ladder-head">
+            <div>Path</div>
+            <div>Throughput (log10 scale)</div>
+            <div style="text-align:right">GB / sec</div>
+            <div style="text-align:right">Small-read time</div>
+          </div>
+          <div class="ladder-row">
+            <div class="bar-label">Graphics card memory</div>
+            <div class="bar-track"><div class="bar-fill" style="width:97.0%;background:var(--bar-plain);"></div></div>
+            <div class="ladder-meta num"><strong>1,597</strong><small>published</small></div>
+            <div class="ladder-meta num">under 1 µs<small>typical</small></div>
+          </div>
+          <div class="ladder-row">
+            <div class="bar-label">Main memory (processor)</div>
+            <div class="bar-track"><div class="bar-fill" style="width:67.4%;background:var(--bar-spec);"></div></div>
+            <div class="ladder-meta num"><strong>168</strong><small>reader probe</small></div>
+            <div class="ladder-meta num">about 0.1 µs<small>typical</small></div>
+          </div>
+          <div class="ladder-row">
+            <div class="bar-label">Main memory → card (PCIe)</div>
+            <div class="bar-track"><div class="bar-fill" style="width:53.0%;background:var(--seg-amber);"></div></div>
+            <div class="ladder-meta num"><strong>56</strong><small>microbenchmark</small></div>
+            <div class="ladder-meta num">a few µs<small>typical</small></div>
+          </div>
+          <div class="ladder-row">
+            <div class="bar-label"><strong>Network (same-region storage)</strong></div>
+            <div class="bar-track"><div class="bar-fill" style="width:37.7%;background:var(--bar-plain);"></div></div>
+            <div class="ladder-meta num"><strong>16–19</strong><small>good; 9–12 slower</small></div>
+            <div class="ladder-meta num"><strong>78–114 ms</strong><small>24-page batch</small></div>
+          </div>
+          <div class="ladder-row">
+            <div class="bar-label">Local disks, reading</div>
+            <div class="bar-track"><div class="bar-fill" style="width:12.6%;background:var(--bar-muted);"></div></div>
+            <div class="ladder-meta num"><strong>2.6</strong><small>published limit</small></div>
+            <div class="ladder-meta num">about 100 µs<small>typical</small></div>
+          </div>
+          <div class="ladder-row">
+            <div class="bar-label">Local disks, writing</div>
+            <div class="bar-track"><div class="bar-fill" style="width:4.4%;background:var(--bar-muted);"></div></div>
+            <div class="ladder-meta num"><strong>1.4</strong><small>published limit</small></div>
+            <div class="ladder-meta num">—<small>&nbsp;</small></div>
+          </div>
+          <div class="ladder-row">
+            <div></div>
+            <div class="log-axis num" aria-hidden="true">
+              <span class="log-tick start">1 GB/s</span>
+              <span class="log-tick t10">10</span>
+              <span class="log-tick t100">100</span>
+              <span class="log-tick t1000">1,000</span>
+            </div>
+            <div></div>
+            <div></div>
+          </div>
+        </div>
+        <figcaption class="data-cite">
+          Data: <a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/G4.md#what-we-can-rely-on" target="_blank" rel="noopener">G4.md</a> · <a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/startup/results/fmx1.md" target="_blank" rel="noopener">fmx1.md</a> · <a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/startup/results/row.md" target="_blank" rel="noopener">row.md</a> · <a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/startup/results/transport.md#foreground-misses" target="_blank" rel="noopener">transport.md</a> · <a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/quant/fast/zen5.md" target="_blank" rel="noopener">zen5.md</a> · <a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/quant/fast/phase2.md" target="_blank" rel="noopener">phase2.md</a>
+        </figcaption>
+      </figure>
+
+      <h3>Cold-start progression and 60-second breakdown</h3>
+      <p>
+        Roughly <strong>36–40 seconds</strong> pass before the model loader can start. Most launches received a VM in 17–20 seconds, though recorded creations also took 31–74.7 s (pushing one verification boot to <strong>115.1 s</strong> total), and a single-zone stockout retry adds another 25–30 s (87.9–105.0 s total). When a Spot VM is allocated promptly, guest model loading finishes in 19–21 seconds, reaching the first visible answer on a short 16-token prompt in <strong>58.7–60.8 s</strong> from the successful create call (including <strong>60.4 s</strong> on the ordinary drafting verification launch, <strong>58.7 s</strong> on the elastic-cache release check, and <strong>60.80 s</strong> on the filmed launch in the <a href="showcase/system/index.html">interactive cutaway</a>).
+      </p>
+
+      <figure class="figure">
+        <div class="figure-head">
+          <div>
+            <div class="figure-title">Cold-start progression (650.5 s → 60.4 s) and single-launch breakdown</div>
+            <div class="figure-sub">Wall time from Spot submission to first visible answer on a short uncached arithmetic prompt</div>
+          </div>
+        </div>
+
+        <div class="bar-list">
+          <div class="bar-row">
+            <div class="bar-label">Naive local copy<small>Download 476 GiB to disk, then load</small></div>
+            <div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--bar-muted);"></div></div>
+            <div class="bar-val num">650.5 s</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label">Streamed native<small>Overlap download with disk spill</small></div>
+            <div class="bar-track"><div class="bar-fill" style="width:73.1%;background:var(--bar-muted);"></div></div>
+            <div class="bar-val num">475.6 s</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label">First zero-spill build<small>Stream packed experts straight to memory</small></div>
+            <div class="bar-track"><div class="bar-fill" style="width:17.2%;background:var(--bar-plain);"></div></div>
+            <div class="bar-val num">112.2 s</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label">Overlapped transfers<small>Start engine early + async registration</small></div>
+            <div class="bar-track"><div class="bar-fill" style="width:11.3%;background:var(--bar-plain);"></div></div>
+            <div class="bar-val num">73.6 s</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label">First production median<small>3-launch median, no drafting</small></div>
+            <div class="bar-track"><div class="bar-fill" style="width:9.19%;background:var(--bar-plain);"></div></div>
+            <div class="bar-val num">59.8 s</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label">Row-aligned format<small>Batched registration, no drafting</small></div>
+            <div class="bar-track"><div class="bar-fill" style="width:9.36%;background:var(--bar-plain);"></div></div>
+            <div class="bar-val num">60.9 s</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label"><strong>With drafting (ordinary launch)</strong><small>Same build on a slower boot: 115.1 s</small></div>
+            <div class="bar-track"><div class="bar-fill" style="width:9.29%;background:var(--bar-spec);"></div></div>
+            <div class="bar-val num"><strong>60.4 s</strong></div>
+          </div>
+        </div>
+
+        <hr class="mem-divider" />
+
+        <div class="mem-section-label">Inside the single 60.4 s ordinary launch (61.6 s from CLI · boot segment is derived remainder)</div>
+        <div class="timeline-bar" role="img" aria-label="60.4-second cold start breakdown for the 1221a ordinary launch: GCE create 19.4 seconds, derived boot and prep remainder 18.6 seconds, zero-spill model load 19.9 seconds, first prompt to answer 2.6 seconds">
+          <div class="timeline-seg" style="width:32.1%;background:var(--seg-slate-1);" title="GCE create: 19.40 s">GCE 19.4s</div>
+          <div class="timeline-seg" style="width:30.7%;background:var(--seg-slate-2);" title="Derived boot &amp; RAID remainder: ~18.57 s">Boot ~18.6s</div>
+          <div class="timeline-seg" style="width:32.9%;background:var(--seg-teal);" title="Zero-spill model load: 19.87 s">Load 19.9s</div>
+          <div class="timeline-seg" style="width:4.3%;background:var(--seg-orange);" title="First prompt → answer: 2.59 s"><span class="seg-hide-sm">2.6</span></div>
+        </div>
+        <div class="legend">
+          <span class="legend-item"><span class="swatch" style="background:var(--seg-slate-1)"></span>GCE create (19.4 s)</span>
+          <span class="legend-item"><span class="swatch" style="background:var(--seg-slate-2)"></span>UEFI / Linux / RAID prep (18.6 s)</span>
+          <span class="legend-item"><span class="swatch" style="background:var(--seg-teal)"></span>Zero-spill model load (19.9 s)</span>
+          <span class="legend-item"><span class="swatch" style="background:var(--seg-orange)"></span>First prompt → answer (2.6 s)</span>
+        </div>
+        <div class="bg-engram">
+          <strong>Still downloading after first answer:</strong> The 203 GB Engram lookup table streams to local RAID 0 for ~140 s. Early replies run slower until it lands (see next chart).
+        </div>
+        <figcaption class="data-cite">
+          Data: <a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/startup/results/fmx1.md#final-production-runs" target="_blank" rel="noopener">fmx1.md</a> · <a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/startup/results/row.md" target="_blank" rel="noopener">row.md</a> · <a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/startup/results/dspark.md#what-the-first-user-sees" target="_blank" rel="noopener">dspark.md</a> · <a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/startup/results/storage.md#metered-g4-check" target="_blank" rel="noopener">storage.md</a>
+        </figcaption>
+      </figure>
+
+      <h3>Speed right after startup</h3>
+      <p>
+        After the first answer, the <strong>203 GB Engram lookup table</strong> is still downloading to local SSD for about <strong>140 seconds</strong>. Replies stall on missing rows that have to cross the network (78–114 ms per 24-page batch probe). Caching frequent rows in an elastic host cache and issuing grouped lookahead reads lifted delivery during the fill from <strong>11.7</strong> to <strong>33.0 tok/s</strong> on an early prototype (one VM per build). On later release images with tighter request budgets, early generation averaged <strong>19.3 tok/s</strong> across four short requests, <strong>16.3 tok/s</strong> on the filmed database-chapter reply (rising to <strong>119.1 tok/s</strong> once local), and <strong>11.6 tok/s</strong> when capped at 512 remote requests (<a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/startup/results/storage.md" target="_blank" rel="noopener">storage.md</a>). Note that the priority row cache requires publishing your own cache archive; without it, launches fall back to native remote rows.
+      </p>
+
+      <figure class="figure">
+        <div class="figure-head">
+          <div>
+            <div class="figure-title">Delivered tokens per second during the 140-second background table download</div>
+            <div class="figure-sub">10-second intervals on one continuous coding reply (0–140 s; averages include the final partial interval)</div>
+          </div>
+        </div>
+        <div class="table-block">
+          <div class="table-scroll-hint">Scroll chart horizontally →</div>
+          <div class="table-wrap" style="border:0;background:transparent;">
+            <div class="svg-scroll">
+              <svg class="chart-svg" viewBox="0 0 760 326" role="img" aria-label="Step chart of delivered tokens per second in 10-second intervals from 0 to 140 seconds after first request. Previous reader averages 11.7 tok/s ending at 23.0; elastic cache prototype averages 33.0 tok/s ending at 51.2; dashed line marks the 20 tok/s interactive floor.">
+            <!-- Grid lines: 0 to 60 tok/s; y = 270 - v * 4 -->
+            <g stroke="var(--border)" stroke-width="1">
+              <line x1="54" y1="270" x2="684" y2="270" />
+              <line x1="54" y1="230" x2="684" y2="230" stroke-dasharray="3 3" />
+              <line x1="54" y1="190" x2="684" y2="190" stroke-dasharray="3 3" />
+              <line x1="54" y1="150" x2="684" y2="150" stroke-dasharray="3 3" />
+              <line x1="54" y1="110" x2="684" y2="110" stroke-dasharray="3 3" />
+              <line x1="54" y1="70" x2="684" y2="70" stroke-dasharray="3 3" />
+              <line x1="54" y1="30" x2="684" y2="30" stroke-dasharray="3 3" />
+            </g>
+
+            <!-- 20 tok/s interactive floor -->
+            <line x1="54" y1="190" x2="684" y2="190" stroke="var(--line-goal)" stroke-width="1.5" stroke-dasharray="5 4" />
+            <text x="692" y="194" font-size="12" font-weight="600" fill="var(--line-goal)">20 floor</text>
+
+            <!-- Y labels -->
+            <g font-size="12" fill="var(--ink-muted)" text-anchor="end">
+              <text x="44" y="274">0</text>
+              <text x="44" y="234">10</text>
+              <text x="44" y="194">20</text>
+              <text x="44" y="154">30</text>
+              <text x="44" y="114">40</text>
+              <text x="44" y="74">50</text>
+              <text x="44" y="34">60</text>
+            </g>
+
+            <!-- X labels (0 to 140s; 45px per 10s interval) -->
+            <g font-size="12" fill="var(--ink-muted)" text-anchor="middle">
+              <text x="54" y="292">0</text>
+              <text x="144" y="292">20</text>
+              <text x="234" y="292">40</text>
+              <text x="324" y="292">60</text>
+              <text x="414" y="292">80</text>
+              <text x="504" y="292">100</text>
+              <text x="594" y="292">120</text>
+              <text x="684" y="292">140</text>
+              <text x="369" y="316" font-size="12">Seconds after first request (10-second intervals)</text>
+            </g>
+
+            <!-- Elastic cache prototype step path (matching startup/results/engram.svg) -->
+            <text x="66" y="54" font-size="12.5" font-weight="650" fill="var(--line-after)">Elastic cache prototype (avg 33.0 tok/s)</text>
+            <path fill="none" stroke="var(--line-after)" stroke-width="2.8" stroke-linejoin="round"
+              d="M54 216H99V194.4H144V169.6H189V148H234V176.4H279V132H324V182.4H369V170.4H414V96.8H459V67.6H504V142.4H549V68.8H594V122.8H639V65.2H684" />
+            <text x="692" y="69" font-size="12.5" font-weight="650" fill="var(--line-after)">51.2</text>
+
+            <!-- Previous reader step path -->
+            <text x="66" y="242" font-size="12.5" font-weight="600" fill="var(--line-before)">Previous reader (avg 11.7 tok/s)</text>
+            <path fill="none" stroke="var(--line-before)" stroke-width="2.4" stroke-linejoin="round" stroke-dasharray="6 3"
+              d="M54 260H99V246H144V252.8H189V246H234V247.2H279V248.8H324V244H369V226.4H414V214.8H459V196.4H504V218.4H549V216.4H594V160.4H639V178H684" />
+            <text x="692" y="182" font-size="12.5" font-weight="600" fill="var(--line-before)">23.0</text>
+          </svg>
+            </div>
+          </div>
+        </div>
+        <p class="caption" style="margin:0.55rem 0 0;">
+          <em>Two separate Spot VMs running the same continuous coding prompt before local handoff (separate from the ~100 tok/s warm benchmark once local). See the <a href="showcase/system/index.html">interactive cutaway</a> and <a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/docs/showcase/README.md" target="_blank" rel="noopener">recording notes</a> for the filmed release run (16.31 → 119.05 tok/s).</em>
+        </p>
+        <figcaption class="data-cite">
+          Data: <a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/startup/results/engram.md#full-download" target="_blank" rel="noopener">engram.md</a> · <a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/startup/results/engram.svg" target="_blank" rel="noopener">engram.svg</a>
+        </figcaption>
+      </figure>
+    </section>
+
+    <!-- 3. DECODE & COMPARISONS -->
+    <section id="decode">
+      <h2>3. Decode throughput and how it compares</h2>
+
+      <p>
+        My second goal was interactive generation speed. Flash reasoning models spend many tokens thinking before emitting a final answer. Reaching <strong>~20 tok/s</strong> privately would have been usable and easy to hit, but sluggish in daily work. My stretch target was <strong>~60 tok/s</strong> in plain decode.
+      </p>
+      <p>
+        The mixed-width build reached <strong>58.9 tok/s plain</strong> (60.3 on prose; 59.7 on an isolated quiet run) and <strong>100.1 tok/s with speculative drafting</strong> (72.9 on prose up to 127.4 on code and 134.1 on JSON; later release builds measured 105.4–107.2 tok/s with cached prefixes). Speculative drafting uses <strong>DSpark</strong> (a 5-token neural drafter paired with suffix lookup verified in an 8-row window, accepting 522 of 642 drafts across the four fixtures). Each big jump moved the bottleneck: from CPU entropy decoding, to GPU decoding and row alignment, to 16-warp kernels and mixed-width execution.
+      </p>
+
+      <figure class="figure">
+        <div class="figure-head">
+          <div>
+            <div class="figure-title" id="decodeChartTitle">Mixed-width build throughput by workload (tokens/sec)</div>
+            <div class="figure-sub" id="decodeChartSub">Four 192-token fixtures (greedy, thinking off, 1 run/mode; pooled = 768 tok / decode time), 131K cap, --kv fp8 (FP4 latents, FP8 local rings)</div>
+          </div>
+          <div class="tabs" role="tablist" aria-label="Decode chart views" data-tabgroup="decode">
+            <button class="tab-btn" type="button" role="tab" id="tab-dec-tasks" aria-selected="true" aria-controls="decodeTabTasks" tabindex="0" data-decode-tab="tasks">By Workload</button>
+            <button class="tab-btn" type="button" role="tab" id="tab-dec-prog" aria-selected="false" aria-controls="decodeTabJourney" tabindex="-1" data-decode-tab="journey">Milestones</button>
+          </div>
+        </div>
+
+        <div id="decodeTabTasks" class="tab-panel" role="tabpanel" aria-labelledby="tab-dec-tasks">
+          <div class="no-js-heading">Mixed-width build by workload (tokens/sec)</div>
+          <div class="bar-list">
+            <div class="bar-row">
+              <div class="bar-label">Structured JSON<small>Drafted p95 gap: 46.5 ms</small></div>
+              <div class="dual-track">
+                <div class="mini-track"><div class="mini-fill" style="width:41.5%;background:var(--bar-plain);"></div></div>
+                <div class="mini-track"><div class="mini-fill" style="width:95.8%;background:var(--bar-spec);"></div></div>
+              </div>
+              <div class="bar-val num">58.1 / <strong>134.1</strong></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label">Code generation<small>Drafted p95 gap: 42.4 ms</small></div>
+              <div class="dual-track">
+                <div class="mini-track"><div class="mini-fill" style="width:42.1%;background:var(--bar-plain);"></div></div>
+                <div class="mini-track"><div class="mini-fill" style="width:91.0%;background:var(--bar-spec);"></div></div>
+              </div>
+              <div class="bar-val num">58.9 / <strong>127.4</strong></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label">Reasoning<small>Drafted p95 gap: 35.3 ms</small></div>
+              <div class="dual-track">
+                <div class="mini-track"><div class="mini-fill" style="width:41.8%;background:var(--bar-plain);"></div></div>
+                <div class="mini-track"><div class="mini-fill" style="width:65.3%;background:var(--bar-spec);"></div></div>
+              </div>
+              <div class="bar-val num">58.5 / <strong>91.4</strong></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label">Prose<small>Drafted p95 gap: 30.4 ms</small></div>
+              <div class="dual-track">
+                <div class="mini-track"><div class="mini-fill" style="width:43.1%;background:var(--bar-plain);"></div></div>
+                <div class="mini-track"><div class="mini-fill" style="width:52.1%;background:var(--bar-spec);"></div></div>
+              </div>
+              <div class="bar-val num"><strong>60.3</strong> / 72.9</div>
+            </div>
+          </div>
+          <div class="legend">
+            <span class="legend-item"><span class="swatch" style="background:var(--bar-plain)"></span>Plain (pooled 58.9; isolated quiet run 59.7)</span>
+            <span class="legend-item"><span class="swatch" style="background:var(--bar-spec)"></span>With drafting (pooled 100.1; 101.0 on second guest)</span>
+          </div>
+        </div>
+
+        <div id="decodeTabJourney" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-dec-prog">
+          <div class="no-js-heading">Historical milestones across evolving fixtures and configurations</div>
+          <div class="bar-list">
+            <div class="bar-row">
+              <div class="bar-label">CPU entropy prototype<small>Short counting prompt · CPU decode wall</small></div>
+              <div class="dual-track">
+                <div class="mini-track">
+                  <div class="marker-line" style="left:14.3%" title="20 tok/s floor"></div>
+                  <div class="marker-line" style="left:42.9%" title="60 tok/s stretch"></div>
+                  <div class="mini-fill" style="width:4.9%;background:var(--bar-plain);"></div>
+                </div>
+              </div>
+              <div class="bar-val num">6.8</div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label">First GPU-decoded packs<small>44.7 plain paired · 74.7 cold DMA + swaps</small></div>
+              <div class="dual-track">
+                <div class="mini-track">
+                  <div class="marker-line" style="left:14.3%"></div>
+                  <div class="marker-line" style="left:42.9%"></div>
+                  <div class="mini-fill" style="width:31.9%;background:var(--bar-plain);"></div>
+                </div>
+                <div class="mini-track">
+                  <div class="marker-line" style="left:14.3%"></div>
+                  <div class="marker-line" style="left:42.9%"></div>
+                  <div class="mini-fill" style="width:53.4%;background:var(--bar-spec);"></div>
+                </div>
+              </div>
+              <div class="bar-val num">44.7 / 74.7</div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label">Row-aligned format<small>Row packing for GPU + 8-row drafting</small></div>
+              <div class="dual-track">
+                <div class="mini-track">
+                  <div class="marker-line" style="left:14.3%"></div>
+                  <div class="marker-line" style="left:42.9%"></div>
+                  <div class="mini-fill" style="width:36.3%;background:var(--bar-plain);"></div>
+                </div>
+                <div class="mini-track">
+                  <div class="marker-line" style="left:14.3%"></div>
+                  <div class="marker-line" style="left:42.9%"></div>
+                  <div class="mini-fill" style="width:61.4%;background:var(--bar-spec);"></div>
+                </div>
+              </div>
+              <div class="bar-val num">50.8 / 86.0</div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label">Tuned card &amp; overlap<small>16-warp kernels + 8 compact card seats</small></div>
+              <div class="dual-track">
+                <div class="mini-track">
+                  <div class="marker-line" style="left:14.3%"></div>
+                  <div class="marker-line" style="left:42.9%"></div>
+                  <div class="mini-fill" style="width:41.2%;background:var(--bar-plain);"></div>
+                </div>
+                <div class="mini-track">
+                  <div class="marker-line" style="left:14.3%"></div>
+                  <div class="marker-line" style="left:42.9%"></div>
+                  <div class="mini-fill" style="width:69.9%;background:var(--bar-spec);"></div>
+                </div>
+              </div>
+              <div class="bar-val num">57.7 / 97.8</div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label"><strong>Mixed-width build</strong><small>Specialized per-expert widths</small></div>
+              <div class="dual-track">
+                <div class="mini-track">
+                  <div class="marker-line" style="left:14.3%"></div>
+                  <div class="marker-line" style="left:42.9%"></div>
+                  <div class="mini-fill" style="width:42.1%;background:var(--bar-plain);"></div>
+                </div>
+                <div class="mini-track">
+                  <div class="marker-line" style="left:14.3%"></div>
+                  <div class="marker-line" style="left:42.9%"></div>
+                  <div class="mini-fill" style="width:71.5%;background:var(--bar-spec);"></div>
+                </div>
+              </div>
+              <div class="bar-val num"><strong>58.9 / 100.1</strong></div>
+            </div>
+          </div>
+          <div class="legend">
+            <span class="legend-item"><span class="swatch" style="background:var(--bar-plain)"></span>Plain decode</span>
+            <span class="legend-item"><span class="swatch" style="background:var(--bar-spec)"></span>With drafting</span>
+            <span class="legend-item">Vertical guides: 20 tok/s floor &amp; 60 tok/s stretch · earlier rows used different fixtures/configs</span>
+          </div>
+        </div>
+        <figcaption class="data-cite">
+          Data: <a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/quant/fast/kernels.md#decode" target="_blank" rel="noopener">kernels.md</a> · <a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/startup/results/dspark.md#decode-and-native-comparison" target="_blank" rel="noopener">dspark.md</a> · <a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/quant/fast/results.md#generation" target="_blank" rel="noopener">results.md</a> · <a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/quant/README.md#why-generation-was-slow" target="_blank" rel="noopener">quant/README.md</a>
+        </figcaption>
+      </figure>
+
+      <h3>Context: how this compares to other DeepSeek-V4.1-Flash setups</h3>
+      <p>
+        Different hardware, checkpoints, and prompt suites aren't directly comparable, but published numbers show roughly where single-G4 native MXFP4 sits:
+      </p>
+
+      <div class="table-block">
+        <div class="table-scroll-hint">Scroll table horizontally →</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Setup</th>
+                <th>Precision / Checkpoint</th>
+                <th>Hardware</th>
+                <th class="r">Reported Decode</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Basalt NVFP4 w/ SSD expert spill<sup>1</sup></td>
+                <td>NVFP4 (428 GB, 1017)</td>
+                <td>Local · 2 GPUs (400W+180W), 121 GiB RAM, 173 GiB on SSD</td>
+                <td class="r num">2.8 tok/s</td>
+              </tr>
+              <tr>
+                <td>AMD Ryzen AI Max+ PRO 495<sup>2</sup></td>
+                <td>2-bit</td>
+                <td>Local · 192 GB unified memory + NVMe Engram</td>
+                <td class="r num">19.7 plain · up to 32 w/ drafting</td>
+              </tr>
+              <tr>
+                <td>Basalt 1-bit pack<sup>1</sup></td>
+                <td>1-bit (~260 GB, checkpoint not stated)</td>
+                <td>Local · 2 GPUs (400W+180W), 121 GiB RAM</td>
+                <td class="r num">62–65 plain · 70–83 w/ drafting (cold)</td>
+              </tr>
+              <tr class="row-hl">
+                <td><strong>This project (one G4 Spot VM)</strong></td>
+                <td><strong>Native MXFP4 (1214)</strong></td>
+                <td><strong>Private VM · 1× RTX PRO 6000 + 180 GB RAM ($1.88/hr)</strong></td>
+                <td class="r num"><strong>58.9 plain · 100.1 w/ drafting (warm)</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <p class="caption">
+        Sources: (1) Upstream <a href="https://github.com/jesdga95/basalt/blob/main/docs/models/deepseek41.md" target="_blank" rel="noopener">Basalt DeepSeek-V4.1 docs</a> (NVFP4 row is checkpoint 1017; 1-bit row uses cold greedy 800-token fixtures, checkpoint not stated); (2) <a href="https://www.amd.com/en/blogs/2026/run-deepseek-v4-1-flash-ryzen-ai-max-pro-400-agentic-pcs.html" target="_blank" rel="noopener">AMD Ryzen AI Max+ PRO 400 blog</a> (up to 32 tok/s with drafting) and <a href="https://www.tomshardware.com/tech-industry/artificial-intelligence/amd-runs-deepseeks-massive-763-billion-parameter-flash-ai-model-on-a-single-192gb-ryzen-chip-by-keeping-a-135gb-lookup-table-on-the-ssd-hits-up-to-32-tokens-per-second-with-a-drafter" target="_blank" rel="noopener">Tom's Hardware / hrx-loom</a> (19.7 tok/s plain).
+      </p>
+    </section>
+
+    <!-- 4. PREFILL & SWITCHING -->
+    <section id="prefill">
+      <h2>4. Prompt processing and conversation switching</h2>
+
+      <p>
+        For prompt ingestion, the goal was to stay close to what the card can sustain (~3,000 tok/s on long contexts) while keeping wait times short on everyday prompts. Note that the default launcher (<code>startup/serve</code>) sets a <strong>131,072-token</strong> context cap; the 260K run below was a separate extended-context trial with a 262,144-token ceiling. Long reads include Basalt's distant-token layer skipping.
+      </p>
+
+      <div class="table-block">
+        <div class="table-scroll-hint">Scroll table horizontally →</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Workload (ceiling)</th>
+                <th class="r">Prefill Rate</th>
+                <th class="r">Warm Return TTFT</th>
+                <th>Memory &amp; Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>20K-token lookup (131K)</td>
+                <td class="r num">1,886 tok/s</td>
+                <td class="r num">585 ms</td>
+                <td>1.0 ms restore; 3.55 GiB RAM free (<a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/quant/fast/wave3.md#context-and-memory" target="_blank" rel="noopener">wave3.md</a>; isolated foreground run: 1,783 tok/s)</td>
+              </tr>
+              <tr>
+                <td>128K-token lookup (131K)</td>
+                <td class="r num">2,835 tok/s</td>
+                <td class="r num">542 ms</td>
+                <td>7.4 ms restore; 3.25 GiB RAM free (<a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/quant/fast/wave3.md#context-and-memory" target="_blank" rel="noopener">wave3.md</a>)</td>
+              </tr>
+              <tr class="row-hl">
+                <td><strong>260K-token lookup (262K trial)</strong></td>
+                <td class="r num"><strong>2,958 tok/s</strong></td>
+                <td class="r num"><strong>615 ms</strong></td>
+                <td>251,865 uncached + 8,192 reused (distant tokens stop at layer 20); 3.14 GiB RAM &amp; 684 MiB VRAM free, 0 swap (<a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/quant/fast/foreground.md#long-history-and-ram" target="_blank" rel="noopener">foreground.md</a>; 3,017 tok/s / 179.3 GB RSS on earlier build)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <p class="caption">
+        Memory note: Google labels the G4 as "180 GB", while Linux reports ~189.9 decimal GB (176.9 GiB) total RAM, which is why a 179.3 decimal GB peak RSS still leaves &gt;3 GiB available.
+      </p>
+
+      <p>
+        For interactive work across multiple threads, I tested builds on a frozen 10-call workload (three chat turns, web research, a code diff edit, and returning to earlier conversations under a ~13–14K system prompt with an 8K reused prefix). Total elapsed time fell from <strong>46.7 s to 38.9 s</strong> (−16.8%, <a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/quant/fast/foreground.md#switched-conversations" target="_blank" rel="noopener">foreground.md</a>), with warm return after switching dropping from <strong>579 to 524 ms</strong> (a separate draw in <a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/quant/fast/kernels.md#interactive-replay" target="_blank" rel="noopener">kernels.md</a> returned in <strong>502 ms</strong>; first chat was 51 ms slower and web-search p95 rose from 35.7 to 56.7 ms). Separately, the <a href="index.html#clip=context">filmed 100K-token log clip</a> read 100,282 tokens in 24.94 s (~4,021 tok/s including distant-token layer skipping) and answered a cached follow-up in <strong>343 ms</strong>.
+      </p>
+    </section>
+
+    <!-- 5. WHAT WORKED AND WHAT DIDN'T -->
+    <section id="findings">
+      <h2>5. What worked and what didn't</h2>
+
+      <h3>What worked</h3>
+      <div class="concept-list">
+        <div class="concept-item">
+          <h4>Repacking weights without quantizing and moving entropy decode to the GPU</h4>
+          <p>Compressing routed MXFP4 experts to 3.69 bits/weight on the GPU and 4.03 on the CPU recovered ~26.5 GiB without altering numerical values, making full RAM+VRAM residency possible. Moving entropy decoding off the CPU (where decompression had capped generation at 6.8 tok/s) onto the Blackwell GPU broke the decode bottleneck while keeping direct AVX-512 dots on CPU experts.</p>
+        </div>
+        <div class="concept-item">
+          <h4>Streaming directly from regional storage with batched registration</h4>
+          <p>Using G4's Titanium network I/O (16–19 GB/s on good launches, 9–12 GB/s on slower ones) to stream compressed shards straight into final RAM and VRAM cut cold start from 650.5 s to ~60 s. Registering pinned host memory in page-aligned batches let downloads start immediately, while bounded writeback slots kept peak dirty pages to 147–163 MiB.</p>
+        </div>
+        <div class="concept-item">
+          <h4>Overlapping Zen 5 AVX-512, PCIe Gen 5, and progressively faster GPU kernels</h4>
+          <p>In microbenchmarks on G4, 23 CPU reader threads sustained 168 GB/s concurrently with 56 GB/s PCIe Gen 5 transfers (224 GB/s combined; the real 6-input expert kernel reached 82.7–96.3 GB/s under competing host reads, and live serving with L3 cache warming reported 154–167 GB/s effective). Across successive builds, plain decode climbed from 44.7 tok/s (older two-tier) to 50.8 (row format), 57.7 (16-warp kernels + 8 VRAM seats), and 58.9 tok/s (mixed-width kernels).</p>
+        </div>
+        <div class="concept-item">
+          <h4>Speculative drafting and shared system-prompt reuse</h4>
+          <p>On that same mixed-width build, adding DSpark and suffix drafting lifted throughput from 58.9 to 100.1 tok/s (127–134 tok/s on code and JSON). Reusing the shared 8K prefix of the ~13–14K system prompt across new threads, together with faster kernels, cut the 10-call switched routine from 46.7 s to 38.9 s.</p>
+        </div>
+      </div>
+
+      <h3>What didn't work</h3>
+      <div class="concept-list">
+        <div class="concept-item">
+          <h4>Wider entropy symbols and per-matrix codebooks</h4>
+          <p>Grouping four weights per symbol ran slower at every batch size (390 µs vs. 272 µs for six experts) and grew slightly larger on the C4N size sample. Training 46,080 separate per-matrix tables saved only 112.5 MiB across the entire model before table overhead.</p>
+        </div>
+        <div class="concept-item">
+          <h4>Staging cold PCIe transfers through a pinned bounce buffer</h4>
+          <p>Copying cold experts through a reusable pinned buffer looked fine idle (695 µs), but under 23 active CPU threads median transfer latency jumped to 5.65 ms, versus 296 µs on the direct registered path. Registering the cold pool directly fixed it.</p>
+        </div>
+        <div class="concept-item">
+          <h4>Offline prompt-fitted static expert placement</h4>
+          <p>In a modeled offline replay, fitting static placement to three training prompts improved training-fold speed in every test and helped structured output, but worsened held-out code, prose, and reasoning. Keeping the default ranking plus runtime swaps generalized better.</p>
+        </div>
+        <div class="concept-item">
+          <h4>Unbounded writeback and arbitrary byte-offset registration splits</h4>
+          <p>Letting dense writes build up 7.69 GiB of dirty page cache while CUDA registered expert RAM likely caused a Linux OOM kill on the first row-format cold start (a later surviving run still peaked at 10.60 GiB before bounded 8 MiB writeback cut it to 147 MiB). Slicing host registration at arbitrary byte offsets was slightly faster (13.3 s) but failed prefill with a CUDA error; page-aligned whole-slot boundaries reached 14.3 s and passed full replay.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. ALTERNATIVES & G4 FIT -->
+    <section id="alternatives">
+      <h2>6. Why a single G4 (and why not the alternatives)</h2>
+
+      <h3>Hosted APIs</h3>
+      <p>
+        If privacy is not a constraint, a hosted API can be simpler, requires zero setup, and is often cheaper for light or sporadic usage. I self-hosted here specifically to keep code, documents, and multi-turn context inside my own cloud deployment, away from external model API providers.
+      </p>
+
+      <h3>Quantizing below MXFP4 or offloading experts to disk</h3>
+      <p>
+        Either compromise makes a 763B model much easier to fit on a G4, or even on a 32 GB RTX 5090 paired with large host RAM and CPU/SSD offloading. I avoided both:
+      </p>
+      <ul>
+        <li>
+          <strong>Sub-MXFP4 quantization:</strong> Early on I tested ~3.25 bits per weight offline (11.0% RMS weight error). My constraint was preserving native MXFP4 precision so small per-token errors do not compound across long multi-turn coding and reasoning threads.
+        </li>
+        <li>
+          <strong>NVMe expert offloading:</strong> Streaming experts from SSD works at low token rates, but stalls quickly when aiming for interactive Flash speeds. Upstream Basalt docs measure <strong>2.8 tok/s</strong> when 172.8 GiB of NVFP4 experts spill to SSD on a 121 GiB RAM machine (a native G4 spills less, 62.3 GiB, but still misses the interactive target).
+        </li>
+      </ul>
+
+      <h3>Larger GPUs and other cloud providers</h3>
+      <ul>
+        <li>
+          <strong>RunPod, same card (RTX PRO 6000, sampled Dec 21, 2026 on <a href="https://www.runpod.io/pricing" target="_blank" rel="noopener">runpod.io/pricing</a>):</strong> <strong>$2.69/hr</strong> on Secure Cloud (43% more than G4 Spot) and <strong>$1.69/hr</strong> on Community (10% less). Both pair the card with <strong>16 vCPUs instead of 48</strong>, and Community hosts are untrusted for private workloads. <em>(RunPod's rates are non-Spot, so instances are not preempted.)</em>
+        </li>
+        <li>
+          <strong>Published 4-GPU multi-user server (4 × NVIDIA B300):</strong> <a href="https://github.com/sgl-project/sglang/blob/main/docs/cookbook/autoregressive/DeepSeek/DeepSeek-V4_1.mdx#37-computer-use-agents" target="_blank" rel="noopener">SGLang's 1214 cookbook</a> runs the model on four B300s for concurrent multi-user workloads; renting equivalent 4× B300 Spot capacity is roughly <strong>$27.70/hr</strong> ($6.925/GPU-hr on <a href="https://verda.com/b300" target="_blank" rel="noopener">Verda</a>, sampled Dec 21, 2026). That buys multi-user throughput, which is overkill for one active conversation.
+        </li>
+        <li>
+          <strong>RunPod, larger GPUs (Dec 21, 2026):</strong> An H200 runs <strong>$3.59–$5.29/hr</strong>, often requiring paid persistent storage for fast restarts; a single B300 runs <strong>~$9.30/hr</strong> on Secure Cloud.
+        </li>
+        <li>
+          <strong>Smaller GPUs at price parity:</strong> Rentals near $1.88/hr typically expose 10–16 vCPUs (5–8 physical cores) and less host RAM, pushing a native-precision 763B model back onto disk or aggressive quantization.
+        </li>
+        <li>
+          <strong>Multi-GPU VMs on Google Cloud or AWS:</strong> Google Cloud offers 1, 2, 4, or 8 A100/H100 shapes, but raising GPU quota above 1 on a non-enterprise account is slow, and multi-GPU hourly rates climb quickly for one person.
+        </li>
+      </ul>
+
+      <h3>Why Google Cloud <code>g4-standard-48</code> Spot fits</h3>
+      <p>
+        On Spot, <code>g4-standard-48</code> combines <strong>$1.88/hr</strong> pricing with single-GPU quota access, fast same-region Cloud Storage I/O (streaming ~260 GB of packed row-archive experts in 14–16 s on good launches, or 21–28 s on slower ones), and <strong>24 physical AMD EPYC 9B45 Zen 5 cores (48 vCPUs, AVX-512) plus 180 GB of DDR5</strong> that work alongside the 96 GB Blackwell card. The downside is that the setup is tied to one machine shape and its Spot supply.
+      </p>
+
+      <details>
+        <summary>G4 hardware specs &amp; Google Titanium I/O</summary>
+        <div class="details-body">
+          <p>
+            The tested <code>g4-standard-48</code> exposed one NUMA node with 95.6 GiB total VRAM (97,250 MiB free at inventory), 176.9 GiB usable RAM, 24 Zen 5 cores, and four 375 GiB local NVMe disks. Google's Titanium offload delivers high same-region storage throughput so weights stream directly into memory rather than staging through local disk first.
+          </p>
+          <div class="table-block" style="margin:0.6rem 0 0.4rem;">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Subsystem</th>
+                    <th>Observed on G4</th>
+                    <th>Role in serving</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>Graphics card</strong></td>
+                    <td>1× RTX PRO 6000 Blackwell (95.6 GiB total GDDR7, 1,597 GB/s published, 600 W)</td>
+                    <td>Non-expert weights &amp; KV (~15 GiB) + 131 hot experts/layer (~80 GiB)</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Processor &amp; RAM</strong></td>
+                    <td>AMD EPYC 9B45 Turin (24 cores / 48 vCPUs, AVX-512), 176.9 GiB usable DDR5</td>
+                    <td>168 GB/s plain reader probe concurrent with 56 GB/s PCIe Gen 5 (224 GB/s combined; 6-input expert kernel: 82.7–96.3 GB/s under competing host reads)</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Titanium network</strong></td>
+                    <td>Intra-GCP regional Cloud Storage reads</td>
+                    <td>Streams ~260 GB of packed row-archive experts straight into RAM &amp; VRAM at 16–19 GB/s on good launches (9–12 GB/s slower)</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Local disks</strong></td>
+                    <td>4×375 GiB RAID 0 (2.6 GB/s read / 1.4 GB/s write published limits)</td>
+                    <td>Stores Engram (203 GB) plus staged non-expert files; 0 B routed experts on disk</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <p style="font-size:0.84rem;color:var(--ink-muted);margin:0.5rem 0 0;">
+            Guest inventory, microbenchmarks, and probe guides: <a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/G4.md" target="_blank" rel="noopener">G4.md</a>, <a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/quant/fast/zen5.md" target="_blank" rel="noopener">zen5.md</a>, <a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/quant/fast/phase2.md" target="_blank" rel="noopener">phase2.md</a>, and <a href="https://github.com/plambolez/deepseek-v41-flash-g4/tree/main/hardware" target="_blank" rel="noopener">hardware/</a>.
+          </p>
+        </div>
+      </details>
+    </section>
+
+    <!-- 7. HOW IT WAS BUILT -->
+    <section id="dev">
+      <h2>7. How it was built: hardware and software</h2>
+
+      <p>
+        I optimized startup first, for development VMs as well as serving. That made every subsequent experiment faster, and losing a Spot VM stopped costing time. Test VMs auto-delete after one hour, and the single-G4 quota acted as a built-in spend cap.
+      </p>
+      <p>
+        Matching the GCP Spot machine shape to each bottleneck kept cloud spend low. Through midday on December 21, 2026, all project VMs totaled <strong>19.0 VM-hours</strong> and <strong>about $36 in Spot compute</strong> (plus ~$14.50/month for Iowa Standard storage holding the native two-part pack and the packed row archive):
+      </p>
+
+      <div class="table-block">
+        <div class="table-scroll-hint">Scroll table horizontally →</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>GCP Instance</th>
+                <th>Specs</th>
+                <th class="r">Iowa Spot / hr</th>
+                <th class="r">Hours (VMs)</th>
+                <th class="r">Est. Cost</th>
+                <th>What it was used for</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>g4-standard-48</code></td>
+                <td>1× RTX PRO 6000 (96 GB), 24 Zen 5 cores, 180 GB RAM, 1.5 TB NVMe</td>
+                <td class="r num">$1.88</td>
+                <td class="r num">12.4 hr (37)</td>
+                <td class="r num">~$23.3</td>
+                <td>Target serving VM, GPU kernels, PCIe overlap, replay &amp; cold-start runs.</td>
+              </tr>
+              <tr>
+                <td><code>n4d-standard-48</code></td>
+                <td>24 Zen 5 cores (48 vCPUs), 192 GiB RAM, no GPU</td>
+                <td class="r num">$1.16</td>
+                <td class="r num">1.0 hr (2)</td>
+                <td class="r num">~$1.1</td>
+                <td>CPU-only twin of G4: AVX-512 kernels &amp; network download tuning.</td>
+              </tr>
+              <tr>
+                <td><code>n4d-highmem-48</code></td>
+                <td>24 Zen 5 cores (48 vCPUs), 384 GiB RAM, no GPU</td>
+                <td class="r num">$1.52</td>
+                <td class="r num">0.4 hr (1)</td>
+                <td class="r num">~$0.6</td>
+                <td>Full 269 GiB expert fetch &amp; in-RAM codec probes without a GPU.</td>
+              </tr>
+              <tr>
+                <td><code>c4n-standard-192</code></td>
+                <td>192 vCPUs, 720 GiB RAM, 4 NUMA nodes</td>
+                <td class="r num">~$5.77</td>
+                <td class="r num">1.6 hr (6)</td>
+                <td class="r num">~$9.3</td>
+                <td>Compression sweeps &amp; full archive builds/checks (~2 min each vs. ~6 min on G4).</td>
+              </tr>
+              <tr>
+                <td><code>e2-standard-4/8/16</code>, <code>n4-standard-2</code></td>
+                <td>4–16 vCPU utility/build VMs</td>
+                <td class="r num">$0.09–0.54</td>
+                <td class="r num">3.7 hr (22)</td>
+                <td class="r num">~$1.4</td>
+                <td>Compiling the engine &amp; baking matched dev/prod machine images.</td>
+              </tr>
+              <tr class="row-hl">
+                <td><strong>Total</strong></td>
+                <td><strong>Project VMs through midday, Dec 21, 2026</strong></td>
+                <td class="r"></td>
+                <td class="r num"><strong>19.0 hr (68)</strong></td>
+                <td class="r num"><strong>~$35.7</strong></td>
+                <td><strong>Excludes regional storage (~$14.50/mo) and minor boot disks.</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <p class="caption">
+        Hours from GCP Compute Engine audit logs through midday, Dec 21, 2026 (excludes failed Spot attempts). Iowa Spot rates: <code>g4-standard-48</code> $1.7846/hr VM + $0.0982/hr local SSD = $1.8828/hr; <code>n4d-standard-48</code> $1.1553/hr; <code>n4d-highmem-48</code> $1.5166/hr; <code>c4n-standard-192</code> ~$5.77/hr; utility VMs priced at on-demand rates.
+      </p>
+
+      <p>
+        For pure CPU and network work, <code>n4d-standard-48</code> ($1.16/hr) is <strong>39% cheaper</strong> than <code>g4-standard-48</code> ($1.88/hr) with the exact same 24-core EPYC 9B45 and no GPU Spot contention. Put another way, adding a 96 GB RTX PRO 6000 Blackwell card to that 48-vCPU host adds only <strong>~$0.63/hr</strong> on the VM rate ($0.73/hr with the four local SSDs). Even at ~$5.77/hr, <code>c4n-standard-192</code> finished all compression sweeps and archive builds in 1.6 hours (~$9.3 total).
+      </p>
+
+      <h3>Software and tooling</h3>
+      <ul>
+        <li><strong>Engine:</strong> <a href="https://github.com/jesdga95/basalt" target="_blank" rel="noopener">Basalt 0.10.0</a>, vendored directly with my packed-weight kernels, range reader, and DeepSeek-V4.1 modifications so the snapshot builds standalone.</li>
+        <li><strong>Startup:</strong> Direct same-region range downloader, matched dev/prod machine images (so production never recompiles), and a guest supervisor that overlaps loading with CUDA registration.</li>
+        <li><strong>Verification:</strong> 1,576-position native-weight replay against the original weights on the same engine (8 distinct prompts, 4 repeated after handoff; observed expert routes), CUDA Compute Sanitizer memcheck/synccheck, offline unit tests, and a frozen 10-call interactive workload.</li>
+        <li><strong>Coding agents:</strong> Astra 6.3 (low-level kernel, packing, and loader optimization) and Neon 4 (planning, research, and write-up).</li>
+      </ul>
+    </section>
+
+    <!-- 8. LIMITATIONS -->
+    <section id="limits">
+      <h2>8. Limitations and open work</h2>
+
+      <h3>Measurement scope and caveats</h3>
+      <ul>
+        <li><strong>Single-user scope:</strong> Tested for one active foreground user at a time; multi-client concurrency and batch throughput are untested.</li>
+        <li><strong>Confidential computing:</strong> The <a href="https://cloud.google.com/compute/docs/accelerator-optimized-machines#g4-series" target="_blank" rel="noopener"><code>g4-standard-48</code> machine type</a> supports AMD SEV confidential computing, which was not enabled or tested here.</li>
+        <li><strong>Cold start and Spot variability:</strong> Prompt allocations reached first text on a short 16-token prompt in <strong>58.7–60.8 s</strong> from the successful create call, while slower VM creation pushed one boot to <strong>115.1 s</strong> and single-zone stockout retries ran <strong>87.9–105.0 s</strong>. Early replies remain slower during the ~140 s background Engram download, especially on long prompts (12.78 s to first text on a 14K-token chat vs. 7.46 s local, and 45.61 s on a 20K resume vs. 8.57 s local).</li>
+        <li><strong>Context cap and sample size:</strong> The default launcher caps context at <strong>131,072</strong> tokens; 260K was tested in a separate trial. Most warm decode numbers are single runs after local Engram handoff.</li>
+        <li><strong>Native-weight replay bounds:</strong> Exact agreement covers 1,576 returned positions across 12 answers (8 distinct prompts, 4 repeated after handoff) on observed expert routes under the same <code>--kv fp8</code> mode.</li>
+      </ul>
+
+      <h3>Still open</h3>
+      <p>
+        On-card decoding is already implemented in the current build. The main remaining levers are improving draft acceptance on prose and reasoning, trimming unused speculative/prefetch transfers, and testing larger prompt-batch sweeps.
+      </p>
+    </section>
+
+    <!-- 9. REUSE & REPOSITORY MAP -->
+    <section id="repo">
+      <h2>9. Reusing this and repository map</h2>
+
+      <p>
+        Source repository: <a href="https://github.com/plambolez/deepseek-v41-flash-g4" target="_blank" rel="noopener">github.com/plambolez/deepseek-v41-flash-g4</a>
+      </p>
+
+      <div class="note">
+        <strong>Before running anything:</strong> Offline and free right away: inspect the code, read raw CSV/Markdown benchmarks, prepare workload draws, and run <code>startup/check</code> and <code>quant/check</code>. For live serving via <code>startup/serve</code>: no model weights, packed archives, or VM images are distributed; you'll need your own GCP project, regional Cloud Storage bucket, built machine images, and 1 × NVIDIA RTX PRO 6000 quota (starts a <strong>billable</strong> Spot VM).
+      </div>
+
+      <div class="note note-warn">
+        <strong>Warning on Google Cloud networking and storage costs:</strong> Every cold start streams roughly <strong>480 GB</strong> from Cloud Storage (~260 GB packed experts + 203 GB Engram + ~18 GB non-expert weights). That transfer is <strong>free only inside the same region from a single-region Standard bucket</strong> (~2–3¢ in Class B read operations). Pulling across regions, using a dual/multi-region or Nearline/Coldline/Archive bucket, or reading over the public internet triggers per-GB egress or retrieval fees on every boot, which can easily cost more per launch than hours of G4 Spot time. Keep your bucket single-region Standard in the exact region where you run VMs, retry Spot stockouts across zones in the same region (never across regions), and check <a href="https://cloud.google.com/storage/pricing" target="_blank" rel="noopener">Cloud Storage pricing</a> before changing the launcher (<code>startup/serve</code> checks bucket locality by default).
+      </div>
+
+      <h3>What transfers vs. what is hard-wired</h3>
+      <div class="table-block">
+        <div class="table-scroll-hint">Scroll table horizontally →</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Likely adaptable to other setups</th>
+                <th>Hard-wired to G4 + DeepSeek-V4.1-Flash-1214</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Same-region range streaming, bounded writeback, and page-aligned batched CUDA registration (<code>startup/loader/</code>, <code>cloud/ds41_download/</code>)</td>
+                <td>SM120 (Blackwell) packed-weight CUDA kernels and row-decode layout (<code>basalt/src/fmx/</code>)</td>
+              </tr>
+              <tr>
+                <td>Offline exponent/entropy codec study and packing pipeline (<code>quant/</code>)</td>
+                <td>131 / 145 / 108 archive split and 8 compact VRAM move seats sized to 95.6 GiB / 176.9 GiB</td>
+              </tr>
+              <tr>
+                <td>Frozen rotating interactive workload (<code>quant/fast/workload/</code>) and native-weight replay harness (<code>quant/fast/run.py</code>)</td>
+                <td>Single-user active slot, 131K default launcher cap, and private Iowa bucket / image workflow</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <h3>Repository map (by goal)</h3>
+      <div class="table-block">
+        <div class="table-scroll-hint">Scroll table horizontally →</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Goal</th>
+                <th>Entry points</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Overview, offline checks &amp; cloud setup</strong></td>
+                <td><a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/README.md" target="_blank" rel="noopener"><code>README.md</code></a> · <a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/cloud/README.md" target="_blank" rel="noopener"><code>cloud/README.md</code></a> · <a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/startup/README.md" target="_blank" rel="noopener"><code>startup/README.md</code></a></td>
+              </tr>
+              <tr>
+                <td><strong>Understand Basalt changes &amp; token flow</strong></td>
+                <td><a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/basalt/README.md#changes-for-single-g4-inference" target="_blank" rel="noopener"><code>basalt/README.md</code></a> · <a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/BASALT.md" target="_blank" rel="noopener"><code>BASALT.md</code></a></td>
+              </tr>
+              <tr>
+                <td><strong>Inspect CUDA/CPU kernels &amp; placement</strong></td>
+                <td><a href="https://github.com/plambolez/deepseek-v41-flash-g4/tree/main/basalt/src/fmx" target="_blank" rel="noopener"><code>basalt/src/fmx/</code></a> · <a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/quant/fast/engine.md" target="_blank" rel="noopener"><code>quant/fast/engine.md</code></a></td>
+              </tr>
+              <tr>
+                <td><strong>Inspect streaming loader &amp; weight packing</strong></td>
+                <td><a href="https://github.com/plambolez/deepseek-v41-flash-g4/tree/main/startup/loader" target="_blank" rel="noopener"><code>startup/loader/</code></a> · <a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/quant/fast/README.md" target="_blank" rel="noopener"><code>quant/fast/README.md</code></a> · <a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/quant/cpu.md" target="_blank" rel="noopener"><code>quant/cpu.md</code></a></td>
+              </tr>
+              <tr>
+                <td><strong>Audit startup &amp; generation measurements</strong></td>
+                <td><a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/startup/results/dspark.md" target="_blank" rel="noopener"><code>dspark.md</code></a> · <a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/startup/results/engram.md" target="_blank" rel="noopener"><code>engram.md</code></a> · <a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/startup/results/storage.md" target="_blank" rel="noopener"><code>storage.md</code></a> · <a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/quant/fast/kernels.md" target="_blank" rel="noopener"><code>kernels.md</code></a></td>
+              </tr>
+              <tr>
+                <td><strong>Reproduce interactive workload tests</strong></td>
+                <td><a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/quant/fast/workload/README.md" target="_blank" rel="noopener"><code>quant/fast/workload/README.md</code></a></td>
+              </tr>
+              <tr>
+                <td><strong>G4 hardware probes &amp; model layout</strong></td>
+                <td><a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/G4.md" target="_blank" rel="noopener"><code>G4.md</code></a> · <a href="https://github.com/plambolez/deepseek-v41-flash-g4/tree/main/hardware" target="_blank" rel="noopener"><code>hardware/</code></a> · <a href="https://github.com/plambolez/deepseek-v41-flash-g4/blob/main/MODEL.md" target="_blank" rel="noopener"><code>MODEL.md</code></a></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </article>
+
+  <footer>
+    <div>
+      MIT License (preserving upstream Basalt MIT &amp; third-party notices). Credits: DeepSeek-AI, Jesús Gulfo (Basalt), Salvatore Sanfilippo (DwarfStar), Piecrust, and benchmark dataset authors.
+    </div>
+    <div>
+      <a href="https://github.com/plambolez/deepseek-v41-flash-g4" target="_blank" rel="noopener">github.com/plambolez/deepseek-v41-flash-g4</a> · <a href="https://github.com/plambolez" target="_blank" rel="noopener">Paul Lambolez</a>
+    </div>
+  </footer>
+
+  <script>
+    // Theme toggle (initial attribute already set in <head> to prevent flash)
+    (function () {
+      const root = document.documentElement;
+      const btn = document.getElementById("themeToggle");
+
+      function syncLabel() {
+        const current = root.getAttribute("data-theme") || "light";
+        btn.textContent = current === "dark" ? "Light" : "Dark";
+      }
+      syncLabel();
+
+      btn.addEventListener("click", function () {
+        const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        root.setAttribute("data-theme", next);
+        try { localStorage.setItem("ds41-theme", next); } catch (e) {}
+        syncLabel();
+      });
+    })();
+
+    // Accessible tablists with ARIA state + ArrowLeft/ArrowRight/Home/End support
+    (function () {
+      function initTabs(groupName, onSwitch) {
+        const list = document.querySelector('[data-tabgroup="' + groupName + '"]');
+        if (!list) return;
+        const tabs = Array.from(list.querySelectorAll('[role="tab"]'));
+
+        function activate(idx, moveFocus) {
+          tabs.forEach(function (t, i) {
+            const selected = i === idx;
+            t.setAttribute("aria-selected", selected ? "true" : "false");
+            t.setAttribute("tabindex", selected ? "0" : "-1");
+            const panel = document.getElementById(t.getAttribute("aria-controls"));
+            if (panel) panel.classList.toggle("hidden", !selected);
+          });
+          if (moveFocus) tabs[idx].focus();
+          onSwitch(tabs[idx]);
+        }
+
+        tabs.forEach(function (tab, idx) {
+          tab.addEventListener("click", function () { activate(idx, false); });
+          tab.addEventListener("keydown", function (e) {
+            let next = null;
+            if (e.key === "ArrowRight") next = (idx + 1) % tabs.length;
+            else if (e.key === "ArrowLeft") next = (idx - 1 + tabs.length) % tabs.length;
+            else if (e.key === "Home") next = 0;
+            else if (e.key === "End") next = tabs.length - 1;
+            if (next !== null) {
+              e.preventDefault();
+              activate(next, true);
+            }
+          });
+        });
+      }
+
+      initTabs("decode", function (tab) {
+        const mode = tab.getAttribute("data-decode-tab");
+        const title = document.getElementById("decodeChartTitle");
+        const sub = document.getElementById("decodeChartSub");
+        if (mode === "tasks") {
+          title.textContent = "Mixed-width build throughput by workload (tokens/sec)";
+          sub.textContent = "Four 192-token fixtures (greedy, thinking off, 1 run/mode; pooled = 768 tok / decode time), 131K cap, --kv fp8 (FP4 latents, FP8 local rings)";
+        } else {
+          title.textContent = "Decode optimization milestones (tokens/sec)";
+          sub.textContent = "Historical checkpoints across evolving fixtures and configurations (not one uniform suite)";
+        }
+      });
+    })();
+
+    // Show table horizontal-scroll hint only when a table actually overflows
+    (function () {
+      function updateOverflowHints() {
+        document.querySelectorAll(".table-block").forEach(function (block) {
+          const wrap = block.querySelector(".table-wrap");
+          if (!wrap) return;
+          block.classList.toggle("is-overflowing", wrap.scrollWidth > wrap.clientWidth + 2);
+        });
+      }
+      window.addEventListener("load", updateOverflowHints);
+      window.addEventListener("resize", updateOverflowHints);
+      document.querySelectorAll("details").forEach(function (d) {
+        d.addEventListener("toggle", updateOverflowHints);
+      });
+      updateOverflowHints();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+mode,fixture,positions,prompt_n,predicted_n,predicted_ms,tokens_s,drafts,accepted,p95_delivery_ms
+boot-traced,code,192,31,192,1507.2,127.4,170,155,43.075
+boot-traced,prose,192,24,192,2632.7,72.9,142,85,30.189
+boot-traced,reason,192,47,192,2098.2,91.5,169,123,35.524
+boot-traced,structured,192,41,192,1443.2,133.0,161,159,46.753
+warm-plain,code,192,31,192,3260.9,58.9,0,0,19.379
+warm-plain,prose,192,24,192,3205.0,59.9,0,0,18.588
+warm-plain,reason,192,47,192,3276.9,58.6,0,0,21.992
+warm-plain,structured,192,41,192,3305.1,58.1,0,0,20.027
+warm-mixed,code,192,31,192,1513.6,126.8,170,155,42.847
+warm-mixed,prose,192,24,192,2626.9,73.1,142,85,30.521
+warm-mixed,reason,192,47,192,2098.7,91.5,169,123,35.074
+warm-mixed,structured,192,41,192,1433.4,133.9,161,159,47.001

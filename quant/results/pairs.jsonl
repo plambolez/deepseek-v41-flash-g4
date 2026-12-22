@@ -1,0 +1,10 @@
+{"mode":"ctx_exact","blocks_per_group":0,"bytes":133400320,"weights":283115520,"bpw":3.76949508}
+{"mode":"ctx_exact","blocks_per_group":2048,"bytes":133343744,"weights":283115520,"bpw":3.76789641}
+{"mode":"ctx_exact","blocks_per_group":1024,"bytes":133792512,"weights":283115520,"bpw":3.78057726}
+{"mode":"ctx_exact","blocks_per_group":512,"bytes":134691840,"weights":283115520,"bpw":3.80598958}
+{"mode":"ctx_exact","blocks_per_group":256,"bytes":136488704,"weights":283115520,"bpw":3.85676360}
+{"mode":"ctx_zero","blocks_per_group":0,"bytes":129294336,"weights":283115520,"bpw":3.65347222}
+{"mode":"ctx_zero","blocks_per_group":2048,"bytes":129236736,"weights":283115520,"bpw":3.65184462}
+{"mode":"ctx_zero","blocks_per_group":1024,"bytes":129686272,"weights":283115520,"bpw":3.66454716}
+{"mode":"ctx_zero","blocks_per_group":512,"bytes":130585856,"weights":283115520,"bpw":3.68996672}
+{"mode":"ctx_zero","blocks_per_group":256,"bytes":132384000,"weights":283115520,"bpw":3.74077691}

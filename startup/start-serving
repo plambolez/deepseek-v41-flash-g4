@@ -1,0 +1,327 @@
+#!/usr/bin/python3
+"""Stage the pinned native pack and start the real Basalt server on a fresh G4."""
+import time
+
+# Separate interpreter startup from module imports on a cold boot disk.
+ENTRY = time.monotonic()
+
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack, nullcontext
+import json
+import multiprocessing as mp
+import os
+from pathlib import Path
+import shutil
+import socket
+import subprocess
+import sys
+import threading
+
+import stream
+
+IMPORTED = time.monotonic()
+BASE = Path(__file__).resolve().parent
+SCRATCH = Path("/mnt/ds41")
+EVENTS = Path("/var/log/ds41/events.jsonl")
+CHUNK = 8 << 20
+METER = None
+EVENT_LOCK = threading.Lock()
+LAST_COUNTS = None
+
+
+def mark(event, **details):
+    global LAST_COUNTS
+    row = dict(event=event, uptime_s=time.clock_gettime(time.CLOCK_BOOTTIME),
+               unix_ms=time.time_ns() // 1_000_000, **details)
+    with EVENT_LOCK, EVENTS.open("a") as out:
+        if METER and event in ("memory", "stage_start", "stage_ranges", "stage_progress", "expert_stream_ready",
+                              "local_pack_ready", "engram_ready", "engram_direct", "serving_failed"):
+            counts = METER.snapshot()
+            if event != "memory" or counts != LAST_COUNTS:
+                row["gcs"] = LAST_COUNTS = counts
+        print(json.dumps(row, separators=(",", ":")), file=out)
+    print(row, flush=True)
+
+
+def split_ranges(parts, table):
+    """Cover both complete files, including padding. Only the two large sections can wait."""
+    initial, bulk = [], []
+    for i, name in enumerate((b"experts", b"engram")):
+        part, start, size, _ = table[name]
+        if part is not parts[i]:
+            raise ValueError("unexpected part order")
+        initial.extend([(i, 0, start), (i, start + size, part.size)])
+        bulk.append((i, start, start + size))
+    return initial, bulk
+
+
+def init_worker(parts, fds):
+    # Linux fork shares the open file descriptions. pwrite never changes the file position.
+    global sources, targets, workers
+    sources, targets = parts, fds
+    workers = ThreadPoolExecutor(4)
+
+
+def write_batch(batch):
+    def write(item):
+        i, offset, n = item
+        data = sources[i].read(offset, n)
+        if len(data) != n:
+            raise IOError("short staging range")
+        stream.disk_write(targets[i], offset, data)
+        return n
+    return sum(workers.map(write, batch))
+
+
+def batches(ranges):
+    batch = []
+    for i, start, stop in ranges:
+        for pos in range(start, stop, CHUNK):
+            batch.append((i, pos, min(CHUNK, stop-pos)))
+            if len(batch) == 16:
+                yield batch
+                batch = []
+    if batch:
+        yield batch
+
+
+class RangeWriter:
+    """Write only selected extents of the open pack. Preserve sparse expert homes."""
+    def __init__(self, parts, fds):
+        self.parts, self.fds = parts, fds
+
+    def stage(self, ranges, check, engram):
+        dl = stream.downloads
+        completed = {}
+        written = 0
+        milestone = 32 << 30
+        total = sum(end - start for _, start, end in ranges)
+        # In FMX1 mode the engine immediately consumes the dense ranges
+        # through the page cache. Engram still bypasses it on the stripe.
+        dense = bool(os.environ.get("DS41_FMX_INDEX")) and engram is None
+        direct = not dense and os.environ.get("DS41_DIRECT_WRITES", "1") != "0"
+
+        def finish(job, _):
+            nonlocal written, milestone
+            written += job.size
+            if engram is not None:
+                completed[job.dst] = job.size
+                while engram.written in completed:
+                    engram.written += completed.pop(engram.written)
+            if written >= milestone:
+                mark("stage_progress", written=written, total=total, engram=engram is not None)
+                milestone += 32 << 30
+
+        for i, part in enumerate(self.parts):
+            spans = [dl.Range(start, end - start, start) for idx, start, end in ranges
+                     if idx == i and start != end]
+            if not spans:
+                continue
+            client = stream.client_for(part, kind="engram" if engram else "bulk")
+            settings = (dl.Settings.choose(client.backend, disk=True, workers=64, chunk=8 << 20, budget=640 << 20)
+                        if dense else dl.Settings.choose(client.backend, disk=True))
+            report = dl.transfer(client, spans, fd=self.fds[i], settings=settings, direct=direct,
+                                 complete=finish, check=check)
+            mark("stage_ranges", part=i + 1, **report)
+        if written != total or completed or (engram is not None and engram.written != engram.end):
+            raise IOError("incomplete staging")
+
+
+def stager(parts, fds):
+    if stream.downloads is not None:
+        return nullcontext(RangeWriter(parts, fds))
+    # Original v1 metadata boot has no packaged downloader.
+    return mp.get_context("fork").Pool(8, init_worker, (parts, fds))
+
+
+def stage(pool, ranges, check, engram=None):
+    if isinstance(pool, RangeWriter):
+        return pool.stage(ranges, check, engram)
+    total = sum(end-start for _, start, end in ranges)
+    done = 0
+    milestone = 32 << 30
+    # imap keeps all workers busy but publishes only a gap-free prefix of the table.
+    for n in pool.imap(write_batch, batches(ranges)):
+        done += n
+        if engram is not None:
+            engram.written = engram.start + done
+        check()
+        if done >= milestone:
+            mark("stage_progress", written=done, total=total, engram=engram is not None)
+            milestone += 32 << 30
+    if done != total:
+        raise IOError("incomplete staging")
+
+
+def await_plan(listener, check, experts):
+    from loader.sidecar import spill_ranges
+    deadline = time.monotonic() + 300
+    listener.settimeout(0.5)
+    while time.monotonic() < deadline:
+        check()
+        try:
+            sock, _ = listener.accept()
+        except socket.timeout:
+            continue
+        with sock:
+            return spill_ranges(sock, *experts[1:])
+    raise TimeoutError("no expert placement plan")
+
+
+def boot_gate(pipe):
+    if pipe.readline() != b"ready\n":
+        raise RuntimeError("guest preparation failed before model loading")
+
+
+def main():
+    global METER
+    if sys.argv[1:] == ["--boot-gate"]:
+        mark("launcher_ready", imports_s=IMPORTED - ENTRY)
+        boot_gate(sys.stdin.buffer)
+    if not SCRATCH.is_mount():
+        raise RuntimeError("local scratch is not mounted")
+    root = SCRATCH / "models"
+    root.mkdir(mode=0o700)
+    ready = root / "experts.ready"
+    spec = os.environ.get("DS41_FMX_INDEX")
+    if bool(spec) != (BASE / "fmx-image").is_file():
+        raise ValueError("FMX1 images require a pinned index and vice versa")
+    if spec:
+        mark("fmx_start", imports_s=IMPORTED - ENTRY, launcher_s=time.monotonic() - ENTRY)
+    # An injected launcher can also run on historical, uninstrumented images.
+    if stream.downloads is None or hasattr(stream.downloads.Client, "before_attempt"):
+        METER = stream.ReadMeter(int(os.getenv("DS41_OPTIONAL_GETS", "0")), shared=stream.downloads is None)
+    parts = stream.open_pair(METER)
+    sections = stream.sections(parts)
+    initial, bulk = split_ranges(parts, sections)
+    if shutil.disk_usage(root).free < sum(obj.size for obj in parts):
+        raise RuntimeError("not enough scratch space for the native pack")
+    paths = [root / Path(f"{stream.PREFIX}{i:02d}.basalt").name for i in (1, 2)]
+    pack = paths[0]
+    sidecar = BASE / "loader" / "sidecar.py"
+    remote = sidecar.is_file()
+    mark("stage_start", generations=stream.GENERATIONS, remote=remote)
+
+    def edit_dense():
+        if os.environ.get("DS41_ABLITERATE") != "1":
+            return
+        meta, dense = sections[b"meta"], sections[b"gguf"]
+        if meta[0] is not parts[1] or dense[0] is not parts[1]:
+            raise ValueError("expected native dense weights in part two")
+        mark("abliteration_start")
+        subprocess.run(["/opt/basalt/.venv/bin/python", str(BASE / "abliterate.py"),
+                        str(paths[1]), json.dumps([meta[1:], dense[1:3]])],
+                       env={**os.environ, "OPENBLAS_NUM_THREADS": "1"}, check=True)
+        mark("abliteration_ready", recipe="piecrust-1214-r2")
+
+    if spec:
+        from loader.fmx_guest import serve
+
+        def write(fds, ranges, check, engram=None):
+            RangeWriter(parts, fds).stage(ranges, check, engram)
+            # The dense batch includes vision even when the drafter's mask
+            # row was staged separately before planning.
+            _, offset, size, _ = sections[b"vision/mmproj"]
+            if (1, offset, offset + size) in ranges:
+                edit_dense()
+        return serve(spec, paths, parts, initial, bulk, write, mark)
+    children = []
+    foreground = None
+
+    def check():
+        if foreground is not None and foreground.done():
+            foreground.result()
+            raise RuntimeError("Engram service exited")
+        for process in children:
+            if process.poll() is not None:
+                raise RuntimeError(f"child exited during startup: {process.args[0]} ({process.returncode})")
+
+    def launch():
+        mark("server_start")
+        children.append(subprocess.Popen([
+            "/opt/basalt/bin/basalt", "serve", str(pack), "--alias", "ds41",
+            "--host", "127.0.0.1", "--port", "8080", "--vision", "off",
+            "--gpu", "0", "--max-context", "131072", "--kv", "fp8",
+            # First live load was OOM-killed after placing 154.8 GiB of host experts.
+            "--max-running", "1", "--spec", "0", "--resident-budget-gib", "136",
+        ]))
+
+    try:
+        with ExitStack() as stack:
+            files = [stack.enter_context(path.open("x+b")) for path in paths]
+            for f, source in zip(files, parts):
+                f.truncate(source.size)
+            fds = [f.fileno() for f in files]
+            with stager(parts, fds) as pool:
+                stage(pool, initial, check)
+                edit_dense()
+                mark("metadata_dense_ready")
+                if remote:
+                    from loader.sidecar import Engram
+                    listener = stack.enter_context(socket.socket(socket.AF_UNIX))
+                    control = Path(str(pack) + ".sock.ctl")
+                    listener.bind(str(control))
+                    stack.callback(control.unlink, missing_ok=True)
+                    listener.listen(4)
+                    # The engine and range service inherit the same in-flight request budget.
+                    workers = os.environ.setdefault("DS41_RESIDENT_WORKERS", "96")
+                    mark("sidecar_start", resident_workers=int(workers),
+                         body_kib=int(os.environ.get("DS41_RESIDENT_BODY_KIB", "8192")))
+                    stats = root / "resident-reads.json"
+                    children.append(subprocess.Popen(
+                        [sys.executable, str(sidecar), "--pack", str(pack), "--experts-ready", str(ready)],
+                        env={**os.environ, "PYTHONPATH": str(BASE), "DS41_RESIDENT_READS": str(stats)}))
+                    deadline = time.monotonic() + 60
+                    while not Path(str(pack)+".sock").is_socket():
+                        check()
+                        if time.monotonic() > deadline:
+                            raise TimeoutError("loader socket unavailable")
+                        time.sleep(0.05)
+                    if not Path(str(pack)+".streaming").is_file():
+                        raise RuntimeError("missing loader safety marker")
+                    launch()
+                    experts, table = bulk
+                    spill = await_plan(listener, check, experts)
+                    disk = sum(end - start for _, start, end in spill)
+                    mark("expert_plan", disk_bytes=disk, resident_bytes=experts[2] - experts[1] - disk)
+                    pages = stream.client_for(parts[1], os.environ.get("DS41_ENGRAM_BACKEND"), kind="foreground")
+                    engram = Engram(pages, fds[1], *table[1:], mark)
+                    service = stack.enter_context(ThreadPoolExecutor(1))
+                    stack.callback(engram.stop.set)
+                    foreground = service.submit(engram.serve, listener)
+                    stage(pool, spill, check)
+                    os.fsync(fds[0])
+                    check()
+                    ready.touch(exist_ok=False)
+                    mark("expert_spill_ready", disk_bytes=disk)
+                    stage(pool, [table], check, engram)
+                    os.fsync(fds[1])
+                    check()
+                    if METER:
+                        resident = json.loads(stats.read_text())
+                        for kind in ("metadata", "experts"):
+                            METER.record(kind, resident["attempts"][kind], resident["retries"][kind])
+                    mark("engram_ready", table_bytes=table[2] - table[1])
+                    engram.complete.set()
+                else:
+                    stage(pool, bulk, check)
+                    mark("writes_complete")
+                    for fd in fds:
+                        os.fsync(fd)
+                    mark("local_pack_ready")
+                    launch()
+            while True:
+                check()
+                time.sleep(1)
+    finally:
+        for process in reversed(children):
+            if process.poll() is None:
+                process.terminate()
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as error:
+        mark("serving_failed", error=type(error).__name__)
+        raise

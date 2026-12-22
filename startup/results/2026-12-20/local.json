@@ -1,0 +1,271 @@
+{
+  "source_revision": "719edbd",
+  "zone": "us-central1-b",
+  "image": "${IMAGE_PREFIX}-v1",
+  "options": {
+    "model": "ds41",
+    "max_tokens": 64,
+    "temperature": 0,
+    "stream": true,
+    "stream_options": {
+      "include_usage": true
+    },
+    "return_progress": true,
+    "reasoning_effort": "none"
+  },
+  "prompt_sha256": "c9eb12b09c09809910b6b49bf86bd6863a2629631b41320fe44d93da536b6134",
+  "client_s": {
+    "submitted": 5.4e-05,
+    "create_requested": 0.000379,
+    "create_returned": 19.045765,
+    "opening_ssh": 19.04626,
+    "ssh_ready": 48.927279,
+    "http_available": 551.098986,
+    "engine_available": 643.604371,
+    "request_sent": 643.605843,
+    "response_headers": 647.554221,
+    "first_text": 650.510316,
+    "first_visible": 650.510637,
+    "completed": 650.635368,
+    "deleted": 751.642712
+  },
+  "guest": [
+    {
+      "event": "inject_start",
+      "uptime_s": 17.52,
+      "unix_ms": 1797759223059
+    },
+    {
+      "event": "inject_end",
+      "uptime_s": 17.61,
+      "unix_ms": 1797759223154
+    },
+    {
+      "event": "guest_start",
+      "uptime_s": 17.64,
+      "unix_ms": 1797759223180
+    },
+    {
+      "event": "network_ready",
+      "uptime_s": 17.67,
+      "unix_ms": 1797759223208
+    },
+    {
+      "event": "gpu_start",
+      "uptime_s": 17.67,
+      "unix_ms": 1797759223210
+    },
+    {
+      "event": "scratch_start",
+      "uptime_s": 17.67,
+      "unix_ms": 1797759223210
+    },
+    {
+      "event": "gpu_ready",
+      "uptime_s": 19.44,
+      "unix_ms": 1797759224982
+    },
+    {
+      "event": "scratch_ready",
+      "uptime_s": 20.54,
+      "unix_ms": 1797759226080
+    },
+    {
+      "event": "serving_start",
+      "uptime_s": 20.54,
+      "unix_ms": 1797759226082
+    },
+    {
+      "event": "stage_start",
+      "uptime_s": 20.779146511,
+      "unix_ms": 1797759226315,
+      "generations": [
+        "native-01",
+        "native-02"
+      ],
+      "remote": false
+    },
+    {
+      "event": "metadata_dense_ready",
+      "uptime_s": 42.245084481,
+      "unix_ms": 1797759247781
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 74.672465366,
+      "unix_ms": 1797759280208,
+      "written": 34359738368,
+      "total": 491535862800
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 105.487740527,
+      "unix_ms": 1797759311023,
+      "written": 68719476736,
+      "total": 491535862800
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 136.776476882,
+      "unix_ms": 1797759342312,
+      "written": 103079215104,
+      "total": 491535862800
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 169.521907734,
+      "unix_ms": 1797759375057,
+      "written": 137438953472,
+      "total": 491535862800
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 201.472780102,
+      "unix_ms": 1797759407008,
+      "written": 171798691840,
+      "total": 491535862800
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 233.601148551,
+      "unix_ms": 1797759439137,
+      "written": 206158430208,
+      "total": 491535862800
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 266.716425674,
+      "unix_ms": 1797759472252,
+      "written": 240518168576,
+      "total": 491535862800
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 299.663261984,
+      "unix_ms": 1797759505199,
+      "written": 274877906944,
+      "total": 491535862800
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 331.462184172,
+      "unix_ms": 1797759536998,
+      "written": 309237645312,
+      "total": 491535862800
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 363.946616692,
+      "unix_ms": 1797759569482,
+      "written": 343597383680,
+      "total": 491535862800
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 396.670081001,
+      "unix_ms": 1797759602206,
+      "written": 377957122048,
+      "total": 491535862800
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 428.930943531,
+      "unix_ms": 1797759634466,
+      "written": 412316860416,
+      "total": 491535862800
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 460.736585232,
+      "unix_ms": 1797759666272,
+      "written": 446676598784,
+      "total": 491535862800
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 492.648345374,
+      "unix_ms": 1797759698184,
+      "written": 481036337152,
+      "total": 491535862800
+    },
+    {
+      "event": "writes_complete",
+      "uptime_s": 502.801668823,
+      "unix_ms": 1797759708337
+    },
+    {
+      "event": "local_pack_ready",
+      "uptime_s": 514.569897876,
+      "unix_ms": 1797759720105
+    },
+    {
+      "event": "server_start",
+      "uptime_s": 514.570000296,
+      "unix_ms": 1797759720105
+    }
+  ],
+  "gpu_observed_during_run": {
+    "power_limit_w": 600,
+    "driver": "580.196.07"
+  },
+  "response": {
+    "first_text_s": 650.510316,
+    "first_visible_s": 650.510637,
+    "post_to_visible_s": 6.904794,
+    "completion_s": 650.635368,
+    "answer": "42",
+    "usage": {
+      "prompt_tokens": 16,
+      "completion_tokens": 2,
+      "total_tokens": 18,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      }
+    },
+    "server_timings": {
+      "cache_n": 0,
+      "prompt_n": 16,
+      "prompt_ms": 2725.3,
+      "prompt_per_token_ms": 170.331,
+      "prompt_per_second": 5.9,
+      "predicted_n": 2,
+      "predicted_ms": 143.9,
+      "predicted_per_token_ms": 71.95,
+      "predicted_per_second": 13.9,
+      "read_ms": 2724.6,
+      "read_per_second": 5.9,
+      "decode_windows": 1,
+      "decode_window_tokens": 2,
+      "draft_n": 0,
+      "draft_n_accepted": 0
+    },
+    "finish_reason": "stop",
+    "cold_start": true
+  },
+  "placement_observed_during_run": {
+    "gpu": 101,
+    "ram": 194,
+    "file": 89
+  },
+  "server_excerpt": [
+    "[server] ds41  ctx=131072 kv=fp8 resident-budget=136GiB max-running=1 verify-window=0 temp=1.0 top_p=1.0",
+    "[server] auto     ram-experts=145.9GB pool=23",
+    "[server] ram      floor 5.8 GiB of 164.8 GiB free",
+    "[server] warning: 3560 experts on SSD (62.3 GiB) \u00b7 free 62.3 GiB RAM, or --gpu 0,1 --gpu-mode peer",
+    "[server] placed   cuda0 79.1GiB 49.5s",
+    "[server] placed   ram 135.9GiB 84.7s",
+    "[server] loaded   214.9GiB 90.9s  cuda0=79.0GiB ram=135.9GiB",
+    "[server] s1 done  pp=16/0c 2.7s  tg=2 13.9t/s  ttft=2.9s  end=stop  hit=37.7%  pcie=0.0%  ssd=8.5%"
+  ],
+  "engine_excerpt": [
+    "12-20 09:43:41 basalt deepseek41: RAM expert tier 135.9 GiB (194 of 384 experts per layer) loaded in 90.7 s",
+    "12-20 09:43:41 basalt deepseek41: VRAM expert tier 117 of 384 experts per layer (101 beside the prompt workspaces)",
+    "12-20 09:43:41 basalt serve: 3407 MiB of VRAM free with everything loaded",
+    "12-20 09:43:49 basalt deepseek41: prefill chunk of 15 tokens: attention 38 ms, ffn 2653 ms, engram 3 ms (wait 0, io 0, dequant 3, host 0), other 11 ms; layers 1.. 2611 ms (2678 ms per pass)",
+    "12-20 09:43:50 basalt serve: prompt 16 tokens = 0 reused + 16 read in 2725 ms (5.9 tok/s), net read in 2725 ms (5.9 tok/s), 2 generated in 357 ms (5.6 tok/s), drafts accepted 0 of 0, 1 checkpoints",
+    "12-20 09:43:50 basalt serve: decode expert cache hit rate: 37.8% (272 hits / 720 lookups)"
+  ]
+}

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 342" role="img" aria-labelledby="title description">
+  <title id="title">G4 delivery during the Engram download</title>
+  <desc id="description">Ten-second delivery rates from a long coding reply. The elastic prototype reaches 25.1 tokens per second in the third interval and 51.2 in the last. The earlier reader reaches 4.3 and 23.0 respectively.</desc>
+  <style>
+    text { font: 13px system-ui,sans-serif; fill: #313e4e }
+    .new { color: #067861 } .old { color: #697887 }
+    .key { font-weight: 600; fill: currentColor }
+    .grid { stroke: #ccd3da; stroke-width: 1 }
+    .line { stroke: currentColor; fill: none; stroke-width: 3; stroke-linejoin: round }
+    @media(prefers-color-scheme:dark) {
+      text { fill:#dce1e8 } .new { color:#51d5ae } .old { color:#b1bfce } .grid { stroke:#454d58 }
+    }
+  </style>
+  <text x="54" y="24">Delivered tokens/s · one long coding reply</text>
+  <path class="grid" d="M54 282H684 M54 242H684 M54 202H684 M54 162H684 M54 122H684 M54 82H684 M54 42H684"/>
+  <g text-anchor="end">
+    <text x="42" y="286">0</text><text x="42" y="246">10</text>
+    <text x="42" y="206">20</text><text x="42" y="166">30</text>
+    <text x="42" y="126">40</text><text x="42" y="86">50</text><text x="42" y="46">60</text>
+  </g>
+  <path d="M54 202H684" stroke="#ae8437" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <text x="691" y="206">Goal</text>
+  <g class="new">
+    <text x="66" y="64" class="key">1221e · elastic cache</text>
+    <text x="66" y="83">33.0 tok/s over the full download</text>
+    <path class="line" d="M54 228H99V206.4H144V181.6H189V160H234V188.4H279V144H324V194.4H369V182.4H414V108.8H459V79.6H504V154.4H549V80.8H594V134.8H639V77.2H684"/>
+    <text x="691" y="81" class="key">51.2</text>
+  </g>
+  <g class="old">
+    <text x="64" y="251" class="key">1221a · previous reader · 11.7 tok/s</text>
+    <path class="line" stroke-dasharray="6 3" d="M54 272H99V258H144V264.8H189V258H234V259.2H279V260.8H324V256H369V238.4H414V226.8H459V208.4H504V230.4H549V228.4H594V172.4H639V190H684"/>
+    <text x="691" y="189" class="key">23.0</text>
+  </g>
+  <g text-anchor="middle">
+    <text x="54" y="303">0</text><text x="144" y="303">20</text>
+    <text x="234" y="303">40</text><text x="324" y="303">60</text>
+    <text x="414" y="303">80</text><text x="504" y="303">100</text>
+    <text x="594" y="303">120</text><text x="684" y="303">140</text>
+    <text x="369" y="330">Seconds after the first request · 10-second intervals</text>
+  </g>
+</svg>

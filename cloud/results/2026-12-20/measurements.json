@@ -1,0 +1,373 @@
+{
+  "disk": {
+    "generations": [
+      "native-01",
+      "native-02"
+    ],
+    "workers_per_path": 8,
+    "chunk_mib": 16,
+    "setup_seconds": 0.18302731199992195,
+    "paths": {
+      "engram": {
+        "bytes": 202758032400,
+        "seconds": 491.57345542100006,
+        "GiB_s": 0.3841402148067852
+      }
+    },
+    "transfer_seconds": 491.57345542100006,
+    "expected_full_engram_sha256": "add93bda4b96a9453587ae7bd55b3db07786447585d488779546fb4095803d54"
+  },
+  "memory": {
+    "generations": [
+      "native-01",
+      "native-02"
+    ],
+    "workers_per_path": 8,
+    "chunk_mib": 16,
+    "setup_seconds": 1.3933440819999987,
+    "paths": {
+      "ram": {
+        "bytes": 171798691840,
+        "seconds": 444.03232353499993,
+        "GiB_s": 0.3603341277639855
+      },
+      "vram": {
+        "bytes": 85899345920,
+        "seconds": 236.844214182,
+        "GiB_s": 0.3377747701217856
+      }
+    },
+    "transfer_seconds": 444.03232353499993,
+    "expected_full_engram_sha256": "add93bda4b96a9453587ae7bd55b3db07786447585d488779546fb4095803d54"
+  },
+  "parallel-disk": {
+    "processes": 8,
+    "threads_per_process_per_path": 4,
+    "chunk_mib": 8,
+    "setup_seconds": 0.15397574799999347,
+    "transfer_seconds": 152.43594179299998,
+    "generations": [
+      "native-01",
+      "native-02"
+    ],
+    "paths": {
+      "engram": {
+        "bytes": 202758032400,
+        "write_seconds_before_final_sync": 137.35607279700025
+      }
+    }
+  },
+  "parallel-memory": {
+    "processes": 8,
+    "threads_per_process_per_path": 4,
+    "chunk_mib": 8,
+    "setup_seconds": 2.1253322369998386,
+    "transfer_seconds": 85.69683691799992,
+    "generations": [
+      "native-01",
+      "native-02"
+    ],
+    "paths": {
+      "ram": {
+        "bytes": 171798691840,
+        "write_seconds_before_final_sync": 83.80097720599997
+      },
+      "vram": {
+        "bytes": 85899345920,
+        "write_seconds_before_final_sync": 41.56377018300009
+      }
+    }
+  },
+  "parallel-repeat": {
+    "processes": 8,
+    "threads_per_process_per_path": 4,
+    "chunk_mib": 8,
+    "setup_seconds": 2.1483856300001207,
+    "transfer_seconds": 161.0764571159998,
+    "generations": [
+      "native-01",
+      "native-02"
+    ],
+    "paths": {
+      "ram": {
+        "bytes": 171798691840,
+        "write_seconds_before_final_sync": 78.90267374399991
+      },
+      "vram": {
+        "bytes": 85899345920,
+        "write_seconds_before_final_sync": 45.58795282099982
+      },
+      "engram": {
+        "bytes": 202758032400,
+        "write_seconds_before_final_sync": 158.83800581800006
+      }
+    }
+  },
+  "parallel": {
+    "processes": 8,
+    "threads_per_process_per_path": 4,
+    "chunk_mib": 8,
+    "setup_seconds": 2.0943215050001527,
+    "transfer_seconds": 162.49480798500008,
+    "generations": [
+      "native-01",
+      "native-02"
+    ],
+    "paths": {
+      "ram": {
+        "bytes": 171798691840,
+        "write_seconds_before_final_sync": 101.88766724300012
+      },
+      "vram": {
+        "bytes": 85899345920,
+        "write_seconds_before_final_sync": 56.750131169999804
+      },
+      "engram": {
+        "bytes": 202758032400,
+        "write_seconds_before_final_sync": 159.97081680200017
+      }
+    }
+  },
+  "ram-1-8-1797737859": {
+    "processes": 1,
+    "threads_per_process_per_path": 8,
+    "chunk_mib": 16,
+    "setup_seconds": 0.20649913700026445,
+    "transfer_seconds": 27.592871246999948,
+    "generations": [
+      "native-01",
+      "native-02"
+    ],
+    "paths": {
+      "ram": {
+        "bytes": 17179869184,
+        "write_seconds_before_final_sync": 26.732508269999926
+      }
+    }
+  },
+  "ram-1-8-1797737938": {
+    "processes": 1,
+    "threads_per_process_per_path": 8,
+    "chunk_mib": 16,
+    "setup_seconds": 0.12559192800017627,
+    "transfer_seconds": 30.207419527000184,
+    "generations": [
+      "native-01",
+      "native-02"
+    ],
+    "paths": {
+      "ram": {
+        "bytes": 17179869184,
+        "write_seconds_before_final_sync": 29.362482201000148
+      }
+    }
+  },
+  "ram-4-2-1797737886": {
+    "processes": 4,
+    "threads_per_process_per_path": 2,
+    "chunk_mib": 16,
+    "setup_seconds": 0.18661489700025413,
+    "transfer_seconds": 19.16090442299992,
+    "generations": [
+      "native-01",
+      "native-02"
+    ],
+    "paths": {
+      "ram": {
+        "bytes": 17179869184,
+        "write_seconds_before_final_sync": 18.890054616999805
+      }
+    }
+  },
+  "ram-4-2-1797737919": {
+    "processes": 4,
+    "threads_per_process_per_path": 2,
+    "chunk_mib": 16,
+    "setup_seconds": 0.1615208769999299,
+    "transfer_seconds": 19.277611611999873,
+    "generations": [
+      "native-01",
+      "native-02"
+    ],
+    "paths": {
+      "ram": {
+        "bytes": 17179869184,
+        "write_seconds_before_final_sync": 19.011240075999922
+      }
+    }
+  },
+  "ram-4-8-1797737906": {
+    "processes": 4,
+    "threads_per_process_per_path": 8,
+    "chunk_mib": 16,
+    "setup_seconds": 0.13907189700012168,
+    "transfer_seconds": 8.265728536999632,
+    "generations": [
+      "native-01",
+      "native-02"
+    ],
+    "paths": {
+      "ram": {
+        "bytes": 17179869184,
+        "write_seconds_before_final_sync": 8.001220800999818
+      }
+    }
+  },
+  "ram-8-8-1797737914": {
+    "processes": 8,
+    "threads_per_process_per_path": 8,
+    "chunk_mib": 16,
+    "setup_seconds": 0.13953138800025044,
+    "transfer_seconds": 4.111815847999878,
+    "generations": [
+      "native-01",
+      "native-02"
+    ],
+    "paths": {
+      "ram": {
+        "bytes": 17179869184,
+        "write_seconds_before_final_sync": 3.9020397320000484
+      }
+    }
+  },
+  "sample-16": {
+    "generations": [
+      "native-01",
+      "native-02"
+    ],
+    "workers_per_path": 16,
+    "chunk_mib": 16,
+    "setup_seconds": 1.6410247579999862,
+    "paths": {
+      "ram": {
+        "bytes": 8589934592,
+        "seconds": 29.532919762000006,
+        "GiB_s": 0.2708841545119963
+      },
+      "vram": {
+        "bytes": 4294967296,
+        "seconds": 19.07878638600002,
+        "GiB_s": 0.20965694143602306
+      },
+      "engram": {
+        "bytes": 8589934592,
+        "seconds": 37.083002927000024,
+        "GiB_s": 0.2157322592172066
+      }
+    },
+    "transfer_seconds": 37.083002927000024,
+    "expected_full_engram_sha256": "add93bda4b96a9453587ae7bd55b3db07786447585d488779546fb4095803d54"
+  },
+  "sample-4": {
+    "generations": [
+      "native-01",
+      "native-02"
+    ],
+    "workers_per_path": 4,
+    "chunk_mib": 16,
+    "setup_seconds": 1.6606974909999934,
+    "paths": {
+      "ram": {
+        "bytes": 8589934592,
+        "seconds": 40.19100125600001,
+        "GiB_s": 0.19904953223343003
+      },
+      "vram": {
+        "bytes": 4294967296,
+        "seconds": 22.690222411000008,
+        "GiB_s": 0.17628738615011713
+      },
+      "engram": {
+        "bytes": 8589934592,
+        "seconds": 44.541541511000005,
+        "GiB_s": 0.17960761411960371
+      }
+    },
+    "transfer_seconds": 44.541541511000005,
+    "expected_full_engram_sha256": "add93bda4b96a9453587ae7bd55b3db07786447585d488779546fb4095803d54"
+  },
+  "sample-8": {
+    "generations": [
+      "native-01",
+      "native-02"
+    ],
+    "workers_per_path": 8,
+    "chunk_mib": 16,
+    "setup_seconds": 1.691719642999999,
+    "paths": {
+      "ram": {
+        "bytes": 8589934592,
+        "seconds": 29.499971208000005,
+        "GiB_s": 0.2711867053561905
+      },
+      "vram": {
+        "bytes": 4294967296,
+        "seconds": 17.907776350000006,
+        "GiB_s": 0.2233666493160106
+      },
+      "engram": {
+        "bytes": 8589934592,
+        "seconds": 36.20074536600001,
+        "GiB_s": 0.2209899249067301
+      }
+    },
+    "transfer_seconds": 36.20074536600001,
+    "expected_full_engram_sha256": "add93bda4b96a9453587ae7bd55b3db07786447585d488779546fb4095803d54"
+  },
+  "smoke": {
+    "generations": [
+      "native-01",
+      "native-02"
+    ],
+    "workers_per_path": 8,
+    "chunk_mib": 16,
+    "setup_seconds": 1.9485915949999963,
+    "paths": {
+      "ram": {
+        "bytes": 268435456,
+        "seconds": 2.084049325999999,
+        "GiB_s": 0.11995877299115335
+      },
+      "vram": {
+        "bytes": 268435456,
+        "seconds": 1.8712341570000035,
+        "GiB_s": 0.1336016655450564
+      },
+      "engram": {
+        "bytes": 268435456,
+        "seconds": 3.8576107180000037,
+        "GiB_s": 0.06480695390892466
+      }
+    },
+    "transfer_seconds": 3.8576107180000037,
+    "expected_full_engram_sha256": "add93bda4b96a9453587ae7bd55b3db07786447585d488779546fb4095803d54"
+  },
+  "together": {
+    "generations": [
+      "native-01",
+      "native-02"
+    ],
+    "workers_per_path": 8,
+    "chunk_mib": 16,
+    "setup_seconds": 0.4248560879998422,
+    "paths": {
+      "ram": {
+        "bytes": 171798691840,
+        "seconds": 575.034181665,
+        "GiB_s": 0.2782443289487995
+      },
+      "vram": {
+        "bytes": 85899345920,
+        "seconds": 319.421352198,
+        "GiB_s": 0.2504528875402491
+      },
+      "engram": {
+        "bytes": 202758032400,
+        "seconds": 676.716625176,
+        "GiB_s": 0.2790431411517709
+      }
+    },
+    "transfer_seconds": 676.716625176,
+    "expected_full_engram_sha256": "add93bda4b96a9453587ae7bd55b3db07786447585d488779546fb4095803d54"
+  }
+}

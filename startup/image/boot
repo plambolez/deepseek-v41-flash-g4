@@ -1,0 +1,117 @@
+#!/bin/bash
+# Early systemd entry on paired images. Also usable as the v1 GCE metadata startup-script.
+set -Eeuo pipefail
+umask 022
+base=/opt/ds41
+events=/var/log/ds41/events.jsonl
+export PATH=/usr/local/cuda-13.0/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+metadata() {
+    curl -fsS --noproxy '*' -H 'Metadata-Flavor: Google' --connect-timeout 2 --max-time 10 \
+        "http://169.254.169.254/computeMetadata/v1/instance/attributes/$1"
+}
+mark() {
+    local uptime rest
+    read -r uptime rest < /proc/uptime
+    printf '{"event":"%s","uptime_s":%s,"unix_ms":%s}\n' "$1" "$uptime" "$(date +%s%3N)" >> "$events"
+}
+# CPU builds, image checks and ordinary development boots never format a disk.
+mode=$(metadata ds41-autostart 2>/dev/null || true)
+# Paired images have an installed service. Only the injected startup script
+# and its transient child may run the optional edit, including on older images.
+if [[ "$mode" == abliterate ]]; then
+    [[ "$0" != "$base/boot" || ${1:-} == --abliterate ]] || exit 0
+    export DS41_ABLITERATE=1
+else
+    [[ "$mode" == 1 ]] || exit 0
+fi
+install -d -m 755 /var/log/ds41 "$base"
+touch "$events"
+trap 'mark guest_failed' ERR
+if [[ "$0" != "$base/boot" ]]; then
+    mark inject_start
+    if [[ "$mode" == abliterate ]]; then
+        metadata ds41-edit > "$base/abliterate.py"
+        metadata ds41-recipe | base64 -d > "$base/abliterate.npz"
+        chmod 644 "$base"/abliterate.{py,npz}
+    fi
+    metadata ds41-scratch > "$base/scratch"
+    metadata ds41-start-serving > "$base/start-serving"
+    metadata ds41-stream > "$base/stream.py"
+    install -m 755 "$0" "$base/boot"
+    chmod 755 "$base/start-serving"
+    # The original v1 archive preserved owner-only permissions from the Mac.
+    if [[ ! -f /opt/ds41-image ]]; then
+        chmod a+rx /opt/basalt
+        chmod a+r /opt/basalt/{uv.lock,pyproject.toml}
+        chmod -R a+rX /opt/basalt/{.venv,bin,serve,tools,data}
+    fi
+    mark inject_end
+    # Return promptly to the guest agent. Match the paired images' memlock limit.
+    if [[ "$mode" == abliterate ]]; then
+        exec systemd-run --unit=ds41-edit --property=LimitMEMLOCK=infinity "$base/boot" --abliterate
+    fi
+    exec systemd-run --unit=ds41 --property=LimitMEMLOCK=infinity "$base/boot"
+fi
+
+mark guest_start
+if ! id ds41 >/dev/null 2>&1; then
+    useradd --system --user-group --groups video --no-create-home --home-dir /mnt/ds41/home --shell /usr/sbin/nologin ds41
+fi
+chown ds41:ds41 "$events"
+chmod 644 "$events"
+# The controller uses the first script mark to distinguish startup from queue time.
+touch /var/log/ds41-serve.log
+chmod 600 /var/log/ds41-serve.log
+exec >>/var/log/ds41-serve.log 2>&1
+mark network_ready
+prepare_device() {
+    (
+        mark gpu_start
+        timeout 90 bash -c 'until nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv; do sleep 0.25; done'
+        mark gpu_ready
+    ) &
+    gpu=$!
+    (
+        mark scratch_start
+        timeout 60 bash -c 'for i in 0 1 2 3; do until test -b /dev/disk/by-id/google-local-nvme-ssd-$i; do sleep 0.2; done; done'
+        SUDO_UID=$(id -u ds41) SUDO_GID=$(id -g ds41) bash "$base/scratch"
+        mountpoint -q /mnt/ds41
+        mark scratch_ready
+    ) &
+    scratch=$!
+    wait "$scratch"
+    wait "$gpu"
+    install -d -m 700 -o ds41 -g ds41 "$HOME"
+    mark serving_start
+}
+
+export HOME=/mnt/ds41/home USER=ds41 LOGNAME=ds41 PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+cd /opt/basalt
+BUCKET=$(metadata ds41-bucket)
+DS41_GENERATION_01=$(metadata ds41-native-01)
+DS41_GENERATION_02=$(metadata ds41-native-02)
+export BUCKET DS41_GENERATION_01 DS41_GENERATION_02
+if [[ -f "$base/fmx-image" ]]; then
+    DS41_FMX_INDEX=$(metadata ds41-fmx-index)
+    test -n "$DS41_FMX_INDEX"
+    DS41_ENGRAM_GENERATION=$(metadata ds41-engram-generation 2>/dev/null || true)
+    export DS41_ENGRAM_GENERATION
+    DS41_FMX_VERIFY=$(metadata ds41-fmx-verify 2>/dev/null || echo 0)
+    DS41_FMX_SWAP=$(metadata ds41-fmx-swap 2>/dev/null || echo 1)
+    DS41_FMX_PLAIN=$(metadata ds41-fmx-plain 2>/dev/null || echo 0)
+    # Missing metadata cannot widen a caller's limit. Required reads still work.
+    DS41_OPTIONAL_GETS=$(metadata ds41-optional-gets 2>/dev/null || echo 0)
+    export DS41_FMX_INDEX DS41_FMX_VERIFY DS41_FMX_SWAP DS41_FMX_PLAIN DS41_OPTIONAL_GETS
+    ulimit -c 0
+    mark launcher_start
+    # The unprivileged interpreter can import modules while the GPU and
+    # stripe start. Only a successful preparation writes the release line.
+    # User ds41 has just its own group and the supplementary video group.
+    {
+        prepare_device >>/var/log/ds41-serve.log
+        printf 'ready\n'
+    } | setpriv --reuid=ds41 --regid=ds41 --groups=video --no-new-privs "$base/start-serving" --boot-gate
+    exit 0
+fi
+prepare_device
+exec setpriv --reuid=ds41 --regid=ds41 --init-groups --no-new-privs "$base/start-serving"

@@ -1,0 +1,63 @@
+#!/bin/bash
+# Run from the repository root, after bucket and service accounts are in place.
+set -euo pipefail
+case ${1:-} in
+  import|build|image) ;;
+  *) echo 'Usage: cloud/prepare import|build|image' >&2; exit 2 ;;
+esac
+: "${PROJECT:?set PROJECT to your GCP project ID}"
+export CLOUDSDK_CORE_PROJECT="$PROJECT" CLOUDSDK_COMPUTE_ZONE=us-central1-b
+if [[ $1 != image ]]; then
+    : "${BUCKET:?set BUCKET to your bucket name without gs://}"
+    [[ "$BUCKET" =~ ^[a-z0-9][a-z0-9._-]+[a-z0-9]$ ]] || { echo "Invalid BUCKET" >&2; exit 2; }
+fi
+case $1 in
+  import)
+    gcloud compute instances create ds41-import-1214 \
+      --machine-type=e2-standard-8 \
+      --image-family=debian-12 \
+      --image-project=debian-cloud \
+      --boot-disk-size=20GB \
+      --boot-disk-type=pd-balanced \
+      --service-account="${TRANSFER_SA:?set TRANSFER_SA to the importer service account email}" \
+      --scopes=storage-rw \
+      --max-run-duration=3h \
+      --instance-termination-action=DELETE \
+      --metadata-from-file=startup-script=cloud/import.sh,ds41-relay=cloud/relay.py \
+      --metadata="block-project-ssh-keys=TRUE,ds41-bucket=$BUCKET" \
+      --labels=purpose=ds41-import
+    ;;
+  build)
+    gcloud compute instances create ds41-build-v1 \
+      --machine-type=e2-standard-16 \
+      --image=ubuntu-2404-noble-amd64-v20261217 \
+      --image-project=ubuntu-os-cloud \
+      --boot-disk-size=80GB \
+      --boot-disk-type=pd-balanced \
+      --service-account="${READER_SA:?set READER_SA to the reader service account email}" \
+      --scopes=storage-ro \
+      --max-run-duration=2h \
+      --instance-termination-action=STOP \
+      --metadata-from-file=startup-script=cloud/build.sh \
+      --metadata="block-project-ssh-keys=TRUE,ds41-bucket=$BUCKET" \
+      --labels=purpose=ds41-builder
+    ;;
+  image)
+    prefix=${IMAGE_PREFIX:-g4-basalt}
+    # Serial output is only readable while the VM runs. For a stopped
+    # builder, require the exact disk ID seen at successful completion.
+    state=$(gcloud compute instances describe ds41-build-v1 --format='value(status)')
+    if [[ "$state" == RUNNING ]]; then
+      log=$(gcloud compute instances get-serial-port-output ds41-build-v1)
+      grep -q '^DS41 BUILD COMPLETE' <<<"$log"
+      gcloud compute instances stop ds41-build-v1 --quiet
+    else
+      test "$state" = TERMINATED
+      test "${2:?supply verified stopped builder disk ID}" = "$(gcloud compute disks describe ds41-build-v1 --format='value(id)')"
+    fi
+    gcloud compute images create "$prefix-v1" --family="$prefix" \
+      --source-disk=ds41-build-v1 --source-disk-zone=us-central1-b \
+      --storage-location=us-central1 --guest-os-features=UEFI_COMPATIBLE,GVNIC \
+      --description='Ubuntu 24.04, CUDA 13.0, Basalt DeepSeek 4.1 SM120, source sha256 9d26d5e1a95848d95451dab3d3ced6f6cb67eabc318f7710d3abeefd0018ea36'
+    ;;
+esac

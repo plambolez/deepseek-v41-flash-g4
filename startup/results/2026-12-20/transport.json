@@ -1,0 +1,286 @@
+{
+  "date": "2026-12-20",
+  "fixture": "Native 1214 expert samples and Engram, no inference",
+  "generations": [
+    "native-01",
+    "native-02"
+  ],
+  "hosts": {
+    "E2": "e2-standard-16, EPYC 7B12, us-central1-f",
+    "G4": "g4-standard-48, EPYC 9B45, us-central1-b, dev-v3"
+  },
+  "tools": "Ubuntu 24.04.5, GCC 13.3, Python 3.12.3, Requests 2.31.0, libcurl 8.5.0 OpenSSL 3.0.13, google_cloud_cpp 3.14.0, Bazel 9.3.0",
+  "source_sha256": {
+    "bench.py": "5edaf44b937562fd90eeae0535bce43cd58529b4a3adce0403acffa55819b986",
+    "reader.cpp": "848bbe5133954e59ef2f45564cac9b93cfeb181a63c57283f1dc488730602aa1",
+    "pressure.py": "7aafec926839cd6c811d1224cb3a89f919e76e963896b07bc03098f9f336b1b7",
+    "priority.json": "9b864b33e6949f0950276fc1d5d9ec40561f1706eea2ab50026c3d1ae6245b76",
+    "MODULE.bazel": "5f382498f993903e508d04029ef3cd772334af4f8da92a2a2351ab4efcc56f10",
+    "BUILD.bazel": "3d585e2a6440b680f921247e2c5936f7ce3099211ffa303ca27701072939181b",
+    "cloud/stream.py": "9cc8260934789f404f6dcb99b4f98eb53f003b80d179c23d01d6c0cfe7ee4bfa"
+  },
+  "g4_binary_sha256": {
+    "curl_reader": "64feae73273d9d4d2edbc9607cf9fbbac1b579dff15ab20bc2fe0ac348199a59",
+    "grpc_reader": "9884a1c2c26a5ecdcbab7dc92dc2b25220d91370344fe883034df59744daecff",
+    "curl_writer": "e7d98712d214a3cdc3a7bd12e2e50aa93ca3dfdd1ad2b65934b0f283512cbed1",
+    "grpc_compare": "819bc002b52459729d69659e042b693e9879e122f281ef3081938de15d81fbd5",
+    "grpc_native": "52cb48408234ba0740b2fb8bdfca899aa7259d4f59bd857c06a0a856083c93b0"
+  },
+  "notes": [
+    "The probe evolved during the measurements. Reader SHA before the optional scratch output was 117afa84713704b216a9f00d7235fe31db5835157d2a3420f654e973eaa410d3. CPU screening preceded the SDK metrics opt-out. The scratch writer was compiled on the G4 with the same compiler version and optimization flags.",
+    "G4 driver revisions added kernel counters, a tmpfs selector, separate priority caps, 99% completion times and a scratch sink in that order. Null means unobserved. Rows follow run order within each series.",
+    "Each expert plan scales priority.json to the indicated GiB and shifts all source offsets by the start GiB. One quarter of each plan is marked required. Engram bulk used a contiguous sample. Page tests use one request per evenly spaced 4 KiB page.",
+    "Fresh readers on a running VM, repeated reads. Aggregate throughput divides whole sample bytes by reader seconds. Process teardown, hashes and setup of shared metadata are outside reader time.",
+    "Raw SHA-256 for E2, pages and disk readback. Larger RAM samples use SHA-256 of concatenated raw digests of 16 MiB blocks. All repeats match their reference, including comparisons across clients.",
+    "Host memory counters are 100 ms samples over whole cases including verification. The page comparison uses separate private tmpfs mounts. The prefaulted control is a diagnostic with setup time reported separately."
+  ],
+  "direct_peer_sample": {
+    "E2": {
+      "sockets": {
+        "direct-range": 160,
+        "other": 3
+      },
+      "sample_received_bytes": {
+        "direct-range": 2148090335,
+        "other": 81852
+      }
+    },
+    "G4": {
+      "sockets": {
+        "other": 4,
+        "direct-range": 218
+      },
+      "sample_received_bytes": {
+        "other": 90339,
+        "direct-range": 2143089192
+      }
+    }
+  },
+  "prefault_setup_s": [
+    4.23782,
+    4.2604,
+    4.24053,
+    4.25578
+  ],
+  "compiler_notes": "grpc_reader built on E2, grpc_compare built with --copt=-march=native on G4. Both used the pre-writer source. grpc_native is the G4 build of the final scratch-capable source. curl_writer used GCC -O3 on G4.",
+  "sample_key": "expert or engram, offset GiB, sample GiB. Page sample keys end in the page count. Values give total bytes, required bytes and digest.",
+  "samples": {
+    "expert_0_2": [
+      2147483648,
+      536870912,
+      "131c2d05ecb1018710cc28dd28a083ff50c6daa4442edf71a635964dbc5badb9"
+    ],
+    "expert_32_24": [
+      25769803776,
+      6442450944,
+      "02e385c07e39eb6992280d59bb9938d2d6bac27e05dbc1e58c1b0e7cc0391665"
+    ],
+    "engram_pages_24": [
+      98304,
+      98304,
+      "5699ac2ffa2af2de82638886e6c807e509f961917c0a3699149e310167365abf"
+    ],
+    "engram_pages_256": [
+      1048576,
+      1048576,
+      "db4a0460a23adb5be5df18f59b01e04ab6fba6bada28c85bff95e223c33bec7e"
+    ],
+    "engram_12_8": [
+      8589934592,
+      8589934592,
+      "18e3ed1bc8821c1b64a3403bcafa16979121b0b3091876c2d0592d84b8abec6d"
+    ],
+    "expert_144_96": [
+      103079215104,
+      25769803776,
+      "4deb70dbaeadeb2ebc02a309fccf5a669a3910f61d95048dc96729b1b560d470"
+    ],
+    "expert_0_96": [
+      103079215104,
+      25769803776,
+      "25e4933be18423bf223358c9e5000c2c8bb30fd0c99f211d76e40be27116cb56"
+    ],
+    "engram_0_24": [
+      25769803776,
+      25769803776,
+      "74ff1578402fdd58df3dcbf04ce295df22abe60a743157d9788ba54b6e5734d4"
+    ]
+  },
+  "E2_setup_32_MiB": {"columns": ["method", "connections", "median_tcp_ms", "median_tls_ms", "first_payload_s", "all_s"], "rows": [["bundle", 16, 5.045, 218.713, 0.246928, 0.321235], ["bundle", 32, 8.79, 429.204, 0.326382, 0.530141], ["directory", 16, 4.639, 14.91, 0.051062, 0.093048], ["directory", 32, 5.222, 10.207, 0.047237, 0.109227], ["directory", 16, 3.799, 11.426, 0.048143, 0.079516], ["directory", 32, 12.24, 11.845, 0.050063, 0.101055], ["bundle", 16, 4.462, 229.374, 0.23629, 0.307724], ["bundle", 32, 13.027, 443.303, 0.306527, 0.56457]]},
+  "columns": ["sample", "client", "workers", "cap_MiB", "first_cap_MiB", "order", "requests", "ready99_s", "ready_s", "all99_s", "all_s", "GiB_s", "wall_s", "cpu_s", "system_s", "minor_faults", "avg_active", "first_payload_s", "median_header_ms", "median_tls_ms", "max_request_ms", "peak_anon_delta_MiB", "peak_shmem_huge_delta_MiB"],
+  "series": [
+    {"label": "E2 client screen", "rows": [
+      ["expert_0_2", "python", 16, 8, 8, "first", 256, null, 0.751, null, 2.29, 0.873, 2.349, 13.1732, null, null, 15.43, null, 44.546, null, 353.357, null, null],
+      ["expert_0_2", "python-dir", 16, 8, 8, "first", 256, null, 0.7575, null, 2.2809, 0.877, 2.3296, 12.43, null, null, 15.47, null, 44.929, null, 293.708, null, null],
+      ["expert_0_2", "curl", 16, 8, 8, "first", 256, null, 0.6143, null, 1.7043, 1.174, 1.8534, 12.3, null, null, 14.82, 0.233, 40.493, 225.725, 338.01, null, null],
+      ["expert_0_2", "curl-dir", 16, 8, 8, "first", 256, null, 0.4373, null, 1.5016, 1.332, 1.652, 9.5649, null, null, 14.81, 0.0475, 39.907, 12.013, 216.948, null, null],
+      ["expert_0_2", "grpc", 16, 8, 8, "first", 256, null, 0.7093, null, 1.7962, 1.113, 1.9656, 10.8753, null, null, 14.43, 0.256, null, null, 403.81, null, null],
+      ["expert_0_2", "curl-dir", 16, 32, 32, "first", 64, null, 0.3367, null, 1.1649, 1.717, 1.3199, 9.6085, null, null, 13.92, 0.044, 39.011, 12.529, 334.842, null, null],
+      ["expert_0_2", "grpc", 16, 32, 32, "first", 64, null, 0.6373, null, 1.2861, 1.555, 1.4639, 10.7515, null, null, 14.6, 0.2097, null, null, 619.207, null, null],
+      ["expert_0_2", "curl-dir", 16, 32, 32, "file", 64, null, 1.1865, null, 1.2005, 1.666, 1.3467, 9.4975, null, null, 13.98, 0.0561, 44.585, 13.79, 457.778, null, null],
+      ["expert_0_2", "curl-dir", 16, 8, 8, "first", 256, null, 0.3874, null, 1.3165, 1.519, 1.4663, 9.0049, null, null, 15.46, 0.0449, 39.229, 12.691, 141.892, null, null],
+      ["expert_0_2", "python-dir", 16, 8, 8, "first", 256, null, 0.7993, null, 2.3312, 0.858, 2.3843, 12.4285, null, null, 15.19, null, 42.297, null, 358.88, null, null]
+    ]},
+    {"label": "E2 confirmation", "rows": [
+      ["expert_0_2", "grpc", 16, 8, 8, "first", 256, null, 0.7357, null, 1.885, 1.061, 2.0521, 9.8924, null, null, 14.39, 0.2423, null, null, 395.054, null, null],
+      ["expert_0_2", "grpc", 16, 32, 32, "first", 64, null, 0.6061, null, 1.307, 1.53, 1.476, 10.9494, null, null, 14.57, 0.2223, null, null, 596.98, null, null],
+      ["expert_0_2", "curl-dir", 16, 32, 32, "first", 64, null, 0.4002, null, 1.2294, 1.627, 1.3779, 9.8306, null, null, 14.48, 0.0561, 42.797, 13.366, 516.23, null, null]
+    ]},
+    {"label": "G4 memfd", "rows": [
+      ["expert_32_24", "python", 96, 8, 8, "file", 3072, null, 4.731, null, 5.6201, 4.27, 5.6629, 45.5471, null, null, 76.34, null, 44.627, null, 1791.963, 996.4, null],
+      ["expert_32_24", "curl", 96, 8, 8, "file", 3072, null, 6.311, null, 6.4465, 3.723, 6.7995, 236.2565, null, null, 90.58, 1.2818, 36.553, 1548.232, 2125.263, 83.01, null],
+      ["expert_32_24", "curl-dir", 96, 8, 8, "file", 3072, null, 4.8804, null, 5.6723, 4.231, 6.0244, 198.2361, null, null, 80.47, 0.0435, 33.67, 52.074, 1463.753, 21.28, null],
+      ["expert_32_24", "grpc", 96, 8, 8, "file", 3072, null, 5.3673, null, 5.3673, 4.472, 5.7431, 235.5296, null, null, 93.72, 0.1969, null, null, 884.332, 1066.31, null],
+      ["expert_32_24", "python-dir", 96, 8, 8, "file", 3072, null, 3.2981, null, 4.2869, 5.598, 4.3268, 67.2819, null, null, 70.04, null, 34.209, null, 4267.981, 926.58, null],
+      ["expert_32_24", "curl-dir", 96, 8, 8, "first", 3072, null, 2.0211, null, 5.1481, 4.662, 5.5064, 219.9819, null, null, 90.79, 0.0574, 30.96, 51.477, 1213.856, 21.14, null],
+      ["expert_32_24", "grpc", 96, 32, 32, "first", 768, null, 2.4119, null, 5.5185, 4.349, 5.9101, 235.5229, null, null, 90.34, 0.2079, null, null, 2232.224, 1752.02, null],
+      ["expert_32_24", "curl-dir", 96, 32, 32, "first", 768, null, 4.4751, null, 5.5317, 4.339, 5.8783, 235.5601, null, null, 86.26, 0.0538, 34.377, 33.808, 4057.177, 20.94, null],
+      ["expert_32_24", "python", 96, 8, 8, "file", 3072, null, 3.4878, null, 3.4878, 6.881, 3.5295, 73.0122, null, null, 86.64, null, 35.139, null, 2069.201, 988.63, null]
+    ]},
+    {"label": "G4 memfd fresh", "rows": [
+      ["expert_32_24", "curl-dir", 96, 8, 8, "first", 3072, null, 1.8503, null, 7.3197, 3.279, 7.6795, 224.8386, 214.6437, 6297896, 66.18, 0.0535, 34.957, 57.295, 3113.457, null, null],
+      ["expert_32_24", "curl-dir", 48, 64, 64, "first", 384, null, 1.6143, null, 4.261, 5.632, 4.6113, 52.5819, 44.4081, 6295020, 41.9, 0.064, 37.654, 18.742, 1612.655, null, null],
+      ["expert_32_24", "curl-dir", 16, 128, 128, "first", 192, null, 2.6122, null, 9.3733, 2.56, 9.7067, 26.0546, 18.8494, 6293148, 14.52, 0.0393, 36.362, 6.661, 3354.045, null, null],
+      ["expert_32_24", "python", 96, 8, 8, "first", 3072, null, 2.2813, null, 7.5133, 3.194, 7.555, 68.9419, 45.3484, 6695781, 43.56, null, 36.62, null, 6112.766, null, null]
+    ]},
+    {"label": "G4 memfd prefaulted", "rows": [
+      ["expert_32_24", "curl-dir", 96, 8, 8, "first", 3072, null, 4.4213, null, 5.6854, 4.221, 5.9842, 28.3144, 15.7378, 6297982, 57.2, 0.0962, 37.43, 61.161, 3599.227, null, null],
+      ["expert_32_24", "curl-dir", 48, 64, 64, "first", 384, null, 1.455, null, 3.8328, 6.262, 4.1208, 25.3355, 15.4889, 6294988, 43.34, 0.0638, 37.118, 18.894, 1712.584, null, null],
+      ["expert_32_24", "grpc", 96, 8, 8, "first", 3072, null, 1.1924, null, 2.9312, 8.188, 3.2444, 37.0023, 16.9459, 6847033, 88.47, 0.2255, null, null, 695.469, null, null],
+      ["expert_32_24", "python", 96, 8, 8, "first", 3072, null, 1.1858, null, 4.9775, 4.822, 5.0149, 44.4247, 19.057, 6694639, 59.45, null, 35.148, null, 2194.569, null, null]
+    ]},
+    {"label": "G4 memfd fresh repeat", "rows": [
+      ["expert_32_24", "curl-dir", 48, 64, 64, "first", 384, null, 13.354, null, 13.354, 1.797, 13.7055, 146.8698, 139.6633, 6294999, 16.38, 0.0374, 31.123, 19.338, 13352.273, null, null],
+      ["expert_32_24", "curl-dir", 96, 8, 8, "first", 3072, null, 2.7729, null, 9.8401, 2.439, 10.1969, 225.4672, 215.5471, 6297941, 49.38, 0.0545, 33.727, 57.42, 5133.572, null, null]
+    ]},
+    {"label": "G4 Engram, memfd, Python page cases use 32 threads per process", "rows": [
+      ["engram_pages_24", "python", 32, 8, 8, "file", 24, null, 0.8102, null, 0.8102, 0.0, 0.8242, 11.2958, 0.014, 6641, 16.74, null, 528.719, null, 795.381, null, null],
+      ["engram_pages_24", "curl-dir", 32, 8, 8, "file", 24, null, 0.1135, null, 0.1135, 0.001, 0.1181, 0.1421, 0.0113, 2053, 12.49, 0.0363, 56.734, 7.289, 112.643, null, null],
+      ["engram_pages_24", "grpc", 32, 8, 8, "file", 24, null, 0.1839, null, 0.1839, 0.0, 0.1897, 0.1807, 0.0521, 5573, 21.18, 0.1509, null, null, 180.062, null, null],
+      ["engram_pages_24", "python-dir", 32, 8, 8, "file", 24, null, 0.1707, null, 0.1707, 0.001, 0.1785, 0.1271, 0.012, 2829, 6.89, null, 44.127, null, 161.784, null, null],
+      ["engram_pages_24", "curl-dir", 32, 8, 8, "file", 24, null, 0.0785, null, 0.0785, 0.001, 0.0839, 0.1322, 0.0118, 2042, 16.92, 0.0375, 51.648, 7.699, 77.127, null, null],
+      ["engram_pages_24", "python", 32, 8, 8, "file", 24, null, 0.5652, null, 0.5652, 0.0, 0.576, 11.3008, 0.019, 6614, 21.58, null, 509.625, null, 552.608, null, null],
+      ["engram_pages_256", "python", 32, 8, 8, "file", 256, null, 1.3729, null, 1.3729, 0.001, 1.3942, 18.9074, 0.037, 8638, 28.41, null, 67.263, null, 812.14, null, null],
+      ["engram_pages_256", "curl-dir", 32, 8, 8, "file", 256, null, 0.4925, null, 0.4925, 0.002, 0.4989, 0.2316, 0.0134, 2788, 23.36, 0.0526, 35.717, 8.849, 285.22, null, null],
+      ["engram_pages_256", "grpc", 32, 8, 8, "file", 256, null, 0.6025, null, 0.6025, 0.002, 0.6105, 0.2486, 0.069, 7385, 26.64, 0.1477, null, null, 232.574, null, null],
+      ["engram_pages_256", "python-dir", 32, 8, 8, "file", 256, null, 0.4821, null, 0.4821, 0.002, 0.4892, 0.2858, 0.027, 3518, 21.57, null, 34.673, null, 325.084, null, null],
+      ["engram_pages_256", "curl-dir", 32, 8, 8, "file", 256, null, 0.4883, null, 0.4883, 0.002, 0.4945, 0.2494, 0.0146, 2780, 20.41, 0.0458, 32.107, 9.828, 242.453, null, null],
+      ["engram_pages_256", "python", 32, 8, 8, "file", 256, null, 0.9441, null, 0.9441, 0.001, 0.9613, 17.8422, 0.035, 8646, 28.33, null, 31.035, null, 633.266, null, null],
+      ["engram_12_8", "python", 32, 8, 8, "file", 1024, null, 4.789, null, 4.789, 1.67, 4.8216, 12.2479, 5.3834, 2214053, 31.31, null, 47.04, null, 701.65, null, null],
+      ["engram_12_8", "curl-dir", 8, 64, 64, "file", 128, null, 7.6687, null, 7.6687, 1.043, 7.7928, 7.6487, 5.4327, 2098405, 7.79, 0.0374, 36.889, 5.3, 1478.933, null, null],
+      ["engram_12_8", "curl-dir", 16, 64, 64, "file", 128, null, 4.0615, null, 4.0615, 1.97, 4.1855, 8.5744, 6.1378, 2098868, 13.52, 0.0534, 38.776, 11.497, 1095.594, null, null],
+      ["engram_12_8", "grpc", 16, 64, 64, "file", 128, null, 2.7696, null, 2.7696, 2.889, 2.9026, 10.2976, 5.9584, 2801607, 14.49, 0.1556, null, null, 699.822, null, null],
+      ["engram_12_8", "curl-dir", 32, 64, 64, "file", 128, null, 1.9731, null, 1.9731, 4.055, 2.0997, 10.3626, 7.701, 2099790, 27.57, 0.0419, 38.083, 11.453, 1079.424, null, null],
+      ["engram_12_8", "python", 32, 8, 8, "file", 1024, null, 3.8424, null, 3.8424, 2.082, 3.8728, 13.2595, 5.9165, 2247318, 26.24, null, 36.284, null, 2872.088, null, null]
+    ]},
+    {"label": "G4 huge=always", "rows": [
+      ["expert_32_24", "curl-dir", 96, 8, 8, "first", 3072, null, 2.2159, null, 4.5398, 5.287, 4.5597, 26.7407, 14.5843, 18779, 57.1, 0.0708, 33.258, 59.939, 2314.862, 41.45, 24576.0],
+      ["expert_32_24", "grpc", 96, 8, 8, "first", 3072, null, 1.047, null, 2.7967, 8.581, 2.8295, 37.5576, 17.2973, 694212, 85.38, 0.1749, null, null, 498.195, 422.82, 24576.0],
+      ["expert_32_24", "python", 96, 8, 8, "first", 3072, null, 1.1661, null, 3.1329, 7.661, 3.1608, 46.7658, 21.4542, 428723, 74.57, null, 30.875, null, 767.44, 1104.11, 24576.0],
+      ["expert_32_24", "curl-dir", 48, 64, 64, "first", 384, null, 0.9857, null, 3.4636, 6.929, 3.4729, 21.8562, 12.9176, 15909, 42.87, 0.0602, 30.416, 19.742, 1118.551, 11.42, 24576.0],
+      ["expert_32_24", "curl-dir", 96, 32, 32, "first", 768, null, 3.1632, null, 3.1632, 7.587, 3.1743, 29.6487, 17.6741, 18732, 58.86, 0.084, 30.065, 45.625, 3161.226, 20.97, 24576.0],
+      ["expert_32_24", "grpc", 96, 32, 32, "first", 768, null, 1.4056, null, 2.4197, 9.919, 2.4716, 42.5056, 21.2115, 1024406, 88.06, 0.1994, null, null, 1670.8, 1212.4, 24576.0],
+      ["expert_32_24", "curl-dir", 96, 8, 8, "first", 3072, null, 0.8447, null, 2.8758, 8.345, 2.8926, 27.019, 14.9734, 18793, 80.38, 0.0687, 29.761, 54.346, 614.465, 21.3, 24576.0]
+    ]},
+    {"label": "G4 larger ranges, huge=always", "rows": [
+      ["expert_144_96", "grpc", 96, 32, 32, "first", 3072, null, 7.3458, null, 11.3493, 8.459, 11.4321, 162.2086, 75.6486, 1810945, 72.84, 0.1673, null, null, 6740.372, 1675.26, 98304.0],
+      ["expert_144_96", "grpc", 96, 128, 128, "first", 768, null, 4.7373, null, 8.1293, 11.809, 8.2221, 196.2149, 98.8484, 3335276, 86.29, 0.1777, null, null, 4732.725, 2410.28, 98304.0],
+      ["expert_144_96", "grpc", 96, 512, 512, "first", 192, null, 12.2865, null, 12.8954, 7.445, 12.973, 166.6664, 82.5094, 2940293, 55.92, 0.1485, null, null, 12282.567, 2145.02, 98304.0],
+      ["expert_144_96", "grpc", 48, 512, 512, "first", 192, null, 8.29, null, 26.8559, 3.575, 26.9235, 146.0237, 71.7018, 6366724, 18.36, 0.1486, null, null, 22796.116, 1349.96, 98304.0],
+      ["expert_144_96", "grpc", 48, 1024, 1024, "first", 96, null, 11.476, null, 12.0098, 7.993, 12.0796, 140.0823, 69.9448, 7716575, 37.91, 0.1678, null, null, 11471.624, 1691.55, 98304.0],
+      ["expert_144_96", "curl-dir", 48, 1024, 1024, "first", 96, null, 10.1579, null, 15.67, 6.126, 15.6867, 92.7893, 58.5893, 52698, 32.96, 0.0499, 71.422, 19.263, 10156.616, 11.41, 98304.0],
+      ["expert_144_96", "curl-dir", 48, 512, 512, "first", 192, null, 6.4759, null, 14.6414, 6.557, 14.6587, 91.832, 56.6898, 52765, 37.58, 0.0782, 42.058, 21.338, 6474.541, 12.21, 98304.0],
+      ["expert_144_96", "curl-dir", 96, 128, 128, "first", 768, null, 31.5232, null, 31.5232, 3.045, 31.5425, 116.8168, 75.9272, 55481, 22.6, 0.0527, 40.12, 25.907, 31521.728, 21.93, 98304.0],
+      ["expert_144_96", "grpc", 96, 32, 32, "first", 3072, null, 2.8529, null, 7.1798, 13.371, 7.2958, 194.9371, 96.1914, 2306400, 94.56, 0.1713, null, null, 849.521, 2446.75, 98304.0]
+    ]},
+    {"label": "G4 second region, huge=always", "rows": [
+      ["expert_0_96", "grpc", 96, 128, 128, "first", 768, 5.3787, 7.2299, 7.793, 8.6732, 11.069, 8.7437, 182.9496, 90.4198, 1729750, 82.28, 0.1656, null, null, 5721.924, 1455.38, 98304.0],
+      ["expert_0_96", "curl-dir", 96, 128, 128, "first", 768, 3.7841, 3.8378, 7.064, 9.9568, 9.642, 9.9762, 117.1049, 77.1738, 55567, 63.28, 0.0747, 37.802, 31.764, 7599.081, 21.28, 98304.0],
+      ["expert_0_96", "grpc", 96, 64, 64, "first", 1536, 2.7931, 2.8782, 7.3156, 7.4925, 12.813, 7.6332, 201.0157, 101.8006, 2904371, 92.71, 0.1864, null, null, 2788.163, 3544.17, 98304.0],
+      ["expert_0_96", "grpc", 128, 64, 64, "first", 1536, 5.2748, 5.8325, 7.0874, 7.7001, 12.467, 7.8209, 195.1981, 96.4394, 2275637, 115.68, 0.1716, null, null, 5268.611, 2778.6, 98304.0],
+      ["expert_0_96", "grpc", 128, 128, 128, "first", 768, 6.3873, 6.4025, 7.1479, 7.3042, 13.143, 7.447, 196.3392, 99.2642, 2957010, 118.76, 0.1574, null, null, 6397.199, 3608.7, 98304.0],
+      ["expert_0_96", "grpc", 96, 256, 256, "first", 384, 7.531, 7.531, 7.6882, 7.8034, 12.302, 7.9125, 189.273, 95.7555, 3300300, 87.72, 0.1686, null, null, 7525.986, 2729.2, 98304.0],
+      ["expert_0_96", "grpc", 96, 128, 128, "file", 768, 7.0869, 7.2833, 7.0606, 7.2833, 13.181, 7.4036, 192.5124, 96.4415, 2542199, 90.23, 0.1829, null, null, 7013.141, 2780.46, 98304.0],
+      ["expert_0_96", "grpc", 96, 128, 128, "first", 768, 3.7328, 4.3152, 7.303, 7.7332, 12.414, 7.8472, 202.4056, 102.3, 2495172, 86.46, 0.1501, null, null, 4131.661, 2683.52, 98304.0]
+    ]},
+    {"label": "G4 priority caps, huge=always", "rows": [
+      ["expert_0_96", "python", 96, 8, 8, "first", 12288, 2.9956, 4.2102, 11.0768, 19.5625, 4.907, 19.5921, 159.8201, 74.141, 477247, 55.66, null, 35.042, null, 8674.767, 1050.13, 98304.0],
+      ["expert_0_96", "python", 128, 8, 8, "first", 12288, 2.1818, 2.6096, 8.1303, 8.5634, 11.21, 8.6019, 186.2249, 92.2622, 592405, 121.58, null, 33.651, null, 1663.398, 1371.91, 98304.0],
+      ["expert_0_96", "grpc", 96, 128, 128, "first", 768, 3.3547, 3.7117, 7.2009, 7.3555, 13.051, 7.4729, 192.9729, 97.176, 2421030, 90.38, 0.1765, null, null, 4964.658, 2726.04, 98304.0],
+      ["expert_0_96", "grpc", 96, 128, 8, "first", 3648, 2.4001, 2.649, 7.4404, 7.8436, 12.239, 7.9721, 194.5009, 96.59, 2420575, 88.14, 0.1878, null, null, 4872.559, 2738.36, 98304.0],
+      ["expert_0_96", "grpc", 96, 128, 32, "first", 1344, 2.4764, 2.8277, 7.4518, 9.3747, 10.24, 9.4636, 193.0053, 95.9148, 2102512, 72.23, 0.17, null, null, 6426.799, 1965.55, 98304.0],
+      ["expert_0_96", "grpc", 96, 128, 64, "first", 960, 4.2132, 5.5795, 7.3987, 7.6365, 12.571, 7.7378, 193.7402, 97.0516, 2988103, 88.84, 0.1366, null, null, 4207.824, 2370.2, 98304.0],
+      ["expert_144_96", "grpc", 96, 128, 64, "first", 960, 6.4138, 6.4888, 7.3414, 8.0833, 11.876, 8.1878, 193.5701, 97.0148, 2179755, 84.04, 0.1566, null, null, 6365.981, 2429.63, 98304.0],
+      ["expert_144_96", "grpc", 96, 128, 32, "first", 1344, 2.2455, 2.9564, 7.2331, 7.6325, 12.578, 7.7301, 191.0463, 95.0343, 2095774, 87.23, 0.1721, null, null, 4330.245, 2058.54, 98304.0],
+      ["expert_144_96", "grpc", 96, 128, 8, "first", 3648, 2.569, 2.7354, 7.6389, 8.2685, 11.61, 8.3955, 188.2252, 92.7813, 2319885, 85.07, 0.2025, null, null, 4819.591, 2663.02, 98304.0],
+      ["expert_144_96", "grpc", 96, 128, 128, "first", 768, 3.4667, 4.0827, 7.2264, 7.5372, 12.737, 7.67, 196.8879, 98.6566, 2294263, 88.49, 0.1807, null, null, 4151.55, 3025.34, 98304.0],
+      ["expert_144_96", "python", 96, 8, 8, "first", 12288, 3.0485, 4.7067, 11.5147, 12.5034, 7.678, 12.5339, 159.4476, 73.5327, 448953, 88.92, null, 33.288, null, 2918.657, 1028.14, 98304.0]
+    ]},
+    {"label": "G4 Engram page concurrency", "rows": [
+      ["engram_pages_256", "curl-dir", 32, 8, 8, "file", 256, 0.4044, 0.4324, 0.4044, 0.4324, 0.002, 0.438, 0.3857, 0.0168, 2779, 25.17, 0.0535, 34.903, 15.858, 168.646, null, null],
+      ["engram_pages_256", "curl-dir", 96, 8, 8, "file", 256, 0.2129, 0.3481, 0.2129, 0.3481, 0.003, 0.3548, 1.9184, 0.0686, 6305, 45.72, 0.0451, 35.152, 34.818, 236.881, null, null],
+      ["engram_pages_256", "grpc", 96, 8, 8, "file", 256, 0.4379, 0.4986, 0.4379, 0.4986, 0.002, 0.5077, 0.3027, 0.0821, 13409, 56.14, 0.1823, null, null, 486.491, null, null],
+      ["engram_pages_256", "curl-dir", 96, 8, 8, "file", 256, 0.2174, 0.3907, 0.2174, 0.3907, 0.002, 0.3974, 1.7074, 0.0322, 6257, 37.08, 0.0332, 32.885, 28.303, 282.131, null, null],
+      ["engram_pages_256", "curl-dir", 32, 8, 8, "file", 256, 0.2689, 0.3852, 0.2689, 0.3852, 0.003, 0.3906, 0.2064, 0.0185, 2762, 21.53, 0.0316, 29.087, 8.306, 241.926, null, null]
+    ]},
+    {"label": "G4 matched page control, huge=never", "rows": [
+      ["expert_32_24", "curl-dir", 96, 8, 8, "first", 3072, 1.523, 2.8268, 4.8736, 6.6808, 3.592, 7.0448, 216.1937, 206.4001, 6297885, 70.39, 0.0447, 33.124, 50.63, 2453.679, 42.07, 0.0],
+      ["expert_32_24", "grpc", 96, 8, 8, "first", 3072, 1.5203, 1.6489, 5.3068, 5.3371, 4.497, 5.7196, 239.8481, 229.0968, 6850074, 94.9, 0.1717, null, null, 704.095, 1055.72, 0.0]
+    ]},
+    {"label": "G4 matched page control, huge=always", "rows": [
+      ["expert_32_24", "grpc", 96, 8, 8, "first", 3072, 0.8641, 0.9428, 2.3719, 2.5753, 9.319, 2.6204, 41.5028, 19.7869, 833584, 87.96, 0.2134, null, null, 605.454, 885.75, 24576.0],
+      ["expert_32_24", "curl-dir", 96, 8, 8, "first", 3072, 0.7021, 0.8052, 2.3353, 2.5042, 9.584, 2.5213, 28.0737, 15.774, 18754, 89.18, 0.0601, 28.551, 60.328, 968.409, 21.34, 24576.0]
+    ]},
+    {"label": "G4 compiler comparison, same original gRPC source", "rows": [
+      ["expert_0_96", "grpc_reader", 96, 128, 8, "first", 3648, 3.1676, 3.6203, 8.6576, 8.893, 10.795, 9.0277, 175.6244, 86.0069, 2481125, 89.35, 0.1672, null, null, 3713.672, null, null],
+      ["expert_0_96", "grpc_compare", 96, 128, 8, "first", 3648, 3.509, 4.7428, 9.7605, 11.009, 8.72, 11.1339, 145.9141, 80.0123, 2251074, 77.37, 0.1499, null, null, 3662.114, null, null],
+      ["expert_0_96", "grpc_compare", 96, 128, 8, "first", 3648, 3.9835, 5.8445, 9.6956, 9.9155, 9.682, 10.0677, 145.3925, 80.725, 2757966, 91.07, 0.1826, null, null, 4167.018, null, null],
+      ["expert_0_96", "grpc_reader", 96, 128, 8, "first", 3648, 2.5387, 2.7546, 7.6105, 7.961, 12.059, 8.1165, 186.1771, 91.8109, 2309838, 87.52, 0.188, null, null, 4705.121, null, null],
+      ["expert_144_96", "grpc_compare", 96, 128, 8, "first", 3648, 2.6809, 2.9795, 7.663, 7.924, 12.115, 8.0731, 170.8331, 92.6731, 2458817, 89.19, 0.2117, null, null, 4726.077, null, null],
+      ["expert_144_96", "grpc_reader", 96, 128, 8, "first", 3648, 2.5493, 2.8235, 7.8477, 10.1271, 9.48, 10.2975, 188.8963, 93.8647, 2376618, 71.95, 0.1874, null, null, 7031.966, null, null],
+      ["expert_144_96", "grpc_reader", 96, 128, 8, "first", 3648, 2.4551, 3.0709, 7.5071, 7.7912, 12.322, 7.9414, 186.2527, 92.7414, 2099199, 88.71, 0.1765, null, null, 5355.571, null, null],
+      ["expert_144_96", "grpc_compare", 96, 128, 8, "first", 3648, 3.3076, 3.6114, 8.6975, 8.9295, 10.751, 9.0721, 146.6845, 79.7102, 2343041, 90.14, 0.1636, null, null, 4392.54, null, null]
+    ]}
+  ],
+  "G4_shared_links": {
+    "columns": ["round", "role", "client", "workers", "first_MiB", "cap_MiB", "start_s", "end_s", "ready_s", "all_s", "GiB_s"],
+    "rows": [
+      [1, "resident", "grpc", 96, 8, 128, 0.0, 7.73017, 2.626203, 7.596037, 12.638],
+      [1, "pages", "curl-dir", 32, 8, 8, 1.00007, 1.48916, 0.47975, 0.47975, 0.002],
+      [2, "resident", "grpc", 96, 8, 128, 0.0, 7.902, 2.419761, 7.784219, 12.333],
+      [2, "background", "curl-dir", 16, 64, 64, 1e-05, 14.17102, 14.16158, 14.16158, 1.695],
+      [2, "pages", "curl-dir", 32, 8, 8, 1.00008, 1.46098, 0.450178, 0.450178, 0.002],
+      [3, "background", "curl-dir", 16, 64, 64, 0.0, 11.06997, 11.060707, 11.060707, 2.17],
+      [3, "resident", "grpc", 96, 8, 128, 1e-05, 8.13156, 2.872799, 8.02303, 11.966],
+      [3, "pages", "curl-dir", 32, 8, 8, 1.00006, 1.41253, 0.404299, 0.404299, 0.002],
+      [4, "resident", "grpc", 96, 8, 128, 0.0, 7.81386, 2.683515, 7.714221, 12.445],
+      [4, "pages", "curl-dir", 32, 8, 8, 1.00009, 1.40827, 0.396433, 0.396433, 0.002]
+    ]
+  },
+  "G4_reused_python_24_pages": {
+    "batch_columns": ["ms", "cpu_s", "new_sessions"], "runs": [
+      {"mode": "default", "sha256": "fcb45c9d98ba7e3fd7c5574528f422b6773e80eff2249f663f3f06aba4052826", "batches": [[571.365, 11.8454, 24], [220.646, 0.0189, 0], [271.028, 0.0183, 0], [120.049, 0.018, 0], [175.696, 0.0181, 0], [277.768, 0.0184, 0], [271.803, 0.0183, 0], [119.305, 0.0185, 0]]},
+      {"mode": "dir", "sha256": "fcb45c9d98ba7e3fd7c5574528f422b6773e80eff2249f663f3f06aba4052826", "batches": [[92.691, 0.095, 24], [129.145, 0.0184, 0], [222.082, 0.0178, 0], [99.551, 0.0177, 0], [66.898, 0.0184, 0], [156.834, 0.0181, 0], [219.536, 0.0181, 0], [221.727, 0.0185, 0]]},
+      {"mode": "dir", "sha256": "fcb45c9d98ba7e3fd7c5574528f422b6773e80eff2249f663f3f06aba4052826", "batches": [[85.785, 0.0679, 24], [152.064, 0.0185, 0], [164.863, 0.0182, 0], [177.407, 0.018, 0], [270.418, 0.0186, 0], [146.779, 0.0184, 0], [91.934, 0.0183, 0], [105.428, 0.019, 0]]},
+      {"mode": "default", "sha256": "fcb45c9d98ba7e3fd7c5574528f422b6773e80eff2249f663f3f06aba4052826", "batches": [[597.672, 12.1866, 24], [97.037, 0.019, 0], [101.892, 0.0189, 0], [203.165, 0.0193, 0], [101.992, 0.0189, 0], [94.152, 0.0191, 0], [168.744, 0.0188, 0], [241.405, 0.0189, 0]]}
+    ]
+  },
+  "G4_pressure": [
+    {"resident": {"requests": 1088, "bytes": 146028888064, "required_bytes": 146028888064, "required_s": 11.863345, "total_s": 11.863345, "GiB_s": 11.464, "active": 91.64, "p99_bytes_s": 11.711988, "required_p99_bytes_s": 11.711988, "request_ms": [723.382, 2340.851, 6645.238], "first_payload_s": 0.24515, "payload_wait_ms": [71.278, 317.518, 1757.014]}, "block_sha256": "42bba2ff52e2ecc2b976d5e5f2836af624eff058b4b3f23f1bc386a9fe133986", "reserve_gib": 20, "held_kib": {"MemFree": 17663300, "MemAvailable": 17122468, "Dirty": 3320, "Writeback": 0, "AnonPages": 21137888, "Shmem": 142607568, "ShmemHugePages": 130492416}},
+    {"mode": "buffered", "bytes": 25769803776, "slots_mib": 384, "write_s": 18.0051, "flush_s": 1.8929, "durable_s": 19.8981, "durable_GiB_s": 1.206, "memory": {"samples": 200, "initial_kib": {"MemFree": 17671364, "MemAvailable": 17130532, "Dirty": 3320, "Writeback": 0, "AnonPages": 21137888, "Shmem": 142607568, "ShmemHugePages": 130492416}, "min_free_kib": 10156240, "min_available_kib": 16647292, "max_dirty_writeback_kib": 4300808, "peak_anon_kib": 21537952}, "reader": {"requests": 1536, "bytes": 25769803776, "required_bytes": 25769803776, "required_s": 17.975877, "total_s": 17.975877, "GiB_s": 1.335, "active": 23.58, "p99_bytes_s": 17.590646, "required_p99_bytes_s": 17.590646, "request_ms": [147.054, 783.429, 3558.699], "header_ms": [42.523, 139.288, 990.061], "first_payload_s": 0.040557, "payload_wait_ms": [42.524, 139.288, 990.062], "connections": 24, "tls_ms": [7.975, 9.475, 11.069]}},
+    {"mode": "buffered", "readback_bytes": 25769803776, "sha256": "5e2efb27acf52063200c07d9fda44f5fc30192a34907594365a9a5ac48ae0975", "verified": false},
+    {"mode": "direct", "bytes": 25769803776, "slots_mib": 384, "write_s": 24.8849, "flush_s": 0.0001, "durable_s": 24.885, "durable_GiB_s": 0.964, "memory": {"samples": 250, "initial_kib": {"MemFree": 18512488, "MemAvailable": 17600836, "Dirty": 1356, "Writeback": 0, "AnonPages": 21137988, "Shmem": 142607568, "ShmemHugePages": 130492416}, "min_free_kib": 18076924, "min_available_kib": 17166796, "max_dirty_writeback_kib": 3612, "peak_anon_kib": 21539780}, "reader": {"requests": 1536, "bytes": 25769803776, "required_bytes": 25769803776, "required_s": 24.841533, "total_s": 24.841533, "GiB_s": 0.966, "active": 18.31, "p99_bytes_s": 18.294613, "required_p99_bytes_s": 18.294613, "request_ms": [249.226, 438.353, 10526.656], "header_ms": [44.367, 117.516, 328.189], "first_payload_s": 0.036443, "payload_wait_ms": [44.368, 117.516, 328.19], "connections": 24, "tls_ms": [7.135, 9.274, 10.808]}},
+    {"mode": "direct", "readback_bytes": 25769803776, "sha256": "5e2efb27acf52063200c07d9fda44f5fc30192a34907594365a9a5ac48ae0975", "verified": true},
+    {"mode": "direct", "bytes": 202758032400, "slots_mib": 384, "write_s": 155.8717, "flush_s": 0.0001, "durable_s": 155.8718, "durable_GiB_s": 1.211, "memory": {"samples": 1558, "initial_kib": {"MemFree": 18618068, "MemAvailable": 17707964, "Dirty": 1560, "Writeback": 0, "AnonPages": 21136360, "Shmem": 142607696, "ShmemHugePages": 130492416}, "min_free_kib": 18127168, "min_available_kib": 17225528, "max_dirty_writeback_kib": 10668, "peak_anon_kib": 21567764}, "reader": {"requests": 12086, "bytes": 202758032400, "required_bytes": 202758032400, "required_s": 155.754422, "total_s": 155.754422, "GiB_s": 1.212, "active": 23.66, "p99_bytes_s": 151.917421, "required_p99_bytes_s": 151.917421, "request_ms": [275.387, 519.959, 10715.531], "header_ms": [55.11, 220.635, 2054.659], "first_payload_s": 0.059399, "payload_wait_ms": [55.111, 220.635, 2054.659], "connections": 24, "tls_ms": [16.15, 18.199, 18.59]}},
+    {"mode": "direct", "readback_bytes": 202758032400, "sha256": "add93bda4b96a9453587ae7bd55b3db07786447585d488779546fb4095803d54", "verified": true},
+    {"resident_rechecked": true, "held_kib": {"MemFree": 18641564, "MemAvailable": 17743960, "Dirty": 1756, "Writeback": 0, "AnonPages": 21143512, "Shmem": 142607568, "ShmemHugePages": 130492416}}
+  ],
+  "G4_concurrent_disk": [
+    {"mode": "direct", "bytes": 25769803776, "slots_mib": 384, "write_s": 18.4944, "flush_s": 0.0001, "durable_s": 18.4945, "durable_GiB_s": 1.298, "memory": {"samples": 186, "initial_kib": {"MemFree": 161282496, "MemAvailable": 160387484, "Dirty": 14860, "Writeback": 0, "AnonPages": 21129828, "Shmem": 1232, "ShmemHugePages": 0}, "min_free_kib": 13865028, "min_available_kib": 12970032, "max_dirty_writeback_kib": 14860, "peak_anon_kib": 24471432}, "reader": {"requests": 1536, "bytes": 25769803776, "required_bytes": 25769803776, "required_s": 18.462544, "total_s": 18.462544, "GiB_s": 1.3, "active": 23.84, "p99_bytes_s": 18.314137, "required_p99_bytes_s": 18.314137, "request_ms": [261.356, 452.766, 8916.038], "header_ms": [39.498, 98.035, 274.638], "first_payload_s": 0.037961, "payload_wait_ms": [39.498, 98.035, 274.639], "connections": 24, "tls_ms": [8.086, 11.322, 11.529]}},
+    {"mode": "file", "cap": 128, "expert": {"requests": 1088, "bytes": 146028888064, "required_bytes": 36507222016, "required_s": 12.319263, "total_s": 12.319263, "GiB_s": 11.04, "active": 73.9, "p99_bytes_s": 9.752813, "required_p99_bytes_s": 9.844223, "request_ms": [676.812, 1901.329, 5072.442], "first_payload_s": 0.212746, "payload_wait_ms": [64.418, 244.371, 1407.213]}, "pages": {"requests": 256, "bytes": 1048576, "required_bytes": 1048576, "required_s": 0.654986, "total_s": 0.654986, "GiB_s": 0.001, "active": 26.32, "p99_bytes_s": 0.609949, "required_p99_bytes_s": 0.609949, "request_ms": [42.389, 178.266, 358.569], "header_ms": [42.346, 178.219, 358.53], "first_payload_s": 0.065783, "payload_wait_ms": [42.348, 178.22, 358.53], "connections": 32, "tls_ms": [15.904, 19.011, 19.736]}, "pages_at_s": 1.0003, "page_sha256": "d9264069e22e565f1461edf69f30e06348ff528b99e76b9a40af429d65f43c04", "resident_verified": true, "memory": {"samples": 186, "initial_kib": {"MemFree": 161282496, "MemAvailable": 160387484, "Dirty": 14860, "Writeback": 0, "AnonPages": 21129316, "Shmem": 1232, "ShmemHugePages": 0}, "min_free_kib": 13865028, "min_available_kib": 12970032, "max_dirty_writeback_kib": 14860, "peak_anon_kib": 24472944}},
+    {"mode": "direct", "readback_bytes": 25769803776, "sha256": "5e2efb27acf52063200c07d9fda44f5fc30192a34907594365a9a5ac48ae0975", "verified": true},
+    {"mode": "direct", "bytes": 25769803776, "slots_mib": 384, "write_s": 18.4772, "flush_s": 0.0001, "durable_s": 18.4774, "durable_GiB_s": 1.299, "memory": {"samples": 186, "initial_kib": {"MemFree": 160227620, "MemAvailable": 159332500, "Dirty": 84, "Writeback": 0, "AnonPages": 21141088, "Shmem": 1232, "ShmemHugePages": 0}, "min_free_kib": 13854832, "min_available_kib": 12960192, "max_dirty_writeback_kib": 2864, "peak_anon_kib": 23589644}, "reader": {"requests": 1536, "bytes": 25769803776, "required_bytes": 25769803776, "required_s": 18.450372, "total_s": 18.450372, "GiB_s": 1.301, "active": 23.85, "p99_bytes_s": 18.296019, "required_p99_bytes_s": 18.296019, "request_ms": [264.865, 461.476, 4277.585], "header_ms": [40.919, 85.148, 284.196], "first_payload_s": 0.050993, "payload_wait_ms": [40.919, 85.148, 284.197], "connections": 24, "tls_ms": [14.916, 15.744, 15.903]}},
+    {"mode": "first", "cap": 8, "expert": {"requests": 5168, "bytes": 146028888064, "required_bytes": 36507222016, "required_s": 4.281907, "total_s": 11.418421, "GiB_s": 11.911, "active": 90.42, "required_p99_bytes_s": 4.012999, "p99_bytes_s": 10.99111, "request_ms": [75.451, 749.595, 5507.098], "first_payload_s": 0.214876, "payload_wait_ms": [49.033, 134.598, 529.055]}, "pages": {"requests": 256, "bytes": 1048576, "required_bytes": 1048576, "required_s": 0.599024, "total_s": 0.599024, "GiB_s": 0.002, "active": 22.9, "p99_bytes_s": 0.495204, "required_p99_bytes_s": 0.495204, "request_ms": [39.388, 138.249, 231.798], "header_ms": [39.331, 138.222, 231.766], "first_payload_s": 0.057857, "payload_wait_ms": [39.332, 138.223, 231.766], "connections": 32, "tls_ms": [11.729, 13.213, 14.26]}, "pages_at_s": 1.0002, "page_sha256": "d9264069e22e565f1461edf69f30e06348ff528b99e76b9a40af429d65f43c04", "resident_verified": true, "memory": {"samples": 186, "initial_kib": {"MemFree": 160227620, "MemAvailable": 159332500, "Dirty": 84, "Writeback": 0, "AnonPages": 21141072, "Shmem": 1232, "ShmemHugePages": 0}, "min_free_kib": 13843240, "min_available_kib": 12948096, "max_dirty_writeback_kib": 2864, "peak_anon_kib": 23606064}},
+    {"mode": "direct", "readback_bytes": 25769803776, "sha256": "5e2efb27acf52063200c07d9fda44f5fc30192a34907594365a9a5ac48ae0975", "verified": true}
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "image": "${IMAGE_PREFIX}-prod-v3",
+  "zone": "us-central1-b",
+  "failed_s": 13.578722,
+  "submission_unix_ms": 1797760659588,
+  "reason": "resource_availability",
+  "cleanup": "Instance describe returned not found. Checked instance list before retry.",
+  "retry_zone": "us-central1-f",
+  "retry_submission_unix_ms": 1797760691591,
+  "retry_delay_s": 32.003
+}

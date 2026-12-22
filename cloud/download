@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+"""Download a pinned GCS object, a versioned HTTPS resource or native pack data."""
+import argparse
+import json
+import os
+from pathlib import Path
+import sys
+
+from ds41_download import Credentials, Manifest, Source, download, make_manifest, resources, verify_file
+from ds41_download.source import MIB
+
+
+def interval(text):
+    try:
+        start, length = text.split(":")
+        return int(start), int(length)
+    except ValueError:
+        raise argparse.ArgumentTypeError("expected offset:length in bytes") from None
+
+
+def adc():
+    import google.auth
+    from google.auth.transport.requests import Request
+    creds, _ = google.auth.default(scopes=["https://www.googleapis.com/auth/devstorage.read_only"])
+
+    def refresh():
+        creds.refresh(Request())
+        return creds.token
+
+    return Credentials(refresh)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("source", nargs="?", help="gs://bucket/key or a final HTTPS URL")
+    parser.add_argument("output", type=Path)
+    selector = parser.add_mutually_exclusive_group()
+    selector.add_argument("--section", help="native 1214 section, e.g. experts or engram")
+    selector.add_argument("--pair", action="store_true", help="both complete native parts into OUTPUT/")
+    selector.add_argument("--certify", type=Path, help="make a trusted manifest from this existing file")
+    parser.add_argument("--sha256", help="expected SHA-256 of the selected bytes")
+    parser.add_argument("--verify", action="store_true", help="verify a native section or pair during download")
+    parser.add_argument("--verify-only", action="store_true", help="check the local output offline")
+    parser.add_argument("--manifest", type=Path, help="trusted per-block digests for the selected bytes")
+    parser.add_argument("--generation", type=int, help="specific GCS generation")
+    parser.add_argument("--adc", action="store_true", help="use google-auth application default credentials")
+    parser.add_argument("--offset", type=int, default=0, help="start byte in the source object")
+    parser.add_argument("--bytes", type=int, help="length of the slice")
+    parser.add_argument("--first", action="append", type=interval, default=[], help="priority offset:length in output")
+    parser.add_argument("--backend", choices=("auto", "curl", "grpc", "python"),
+                        default=os.environ.get("DS41_DOWNLOAD_BACKEND","auto"))
+    parser.add_argument("--workers", type=int, help="maximum number of concurrent requests")
+    parser.add_argument("--chunk-mib", type=int)
+    parser.add_argument("--first-mib", type=int)
+    parser.add_argument("--budget-mib", type=int, help="working memory target excluding final destination")
+    parser.add_argument("--no-resume", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--mapped", action="store_true", help="fill a RAM-backed file directly")
+    mode.add_argument("--direct", action="store_true", help="prefer direct I/O for aligned disk writes")
+    args = parser.parse_args()
+    if args.verify_only and (args.source or args.certify or args.verify):
+        parser.error("--verify-only does not take a remote source, --certify or --verify")
+    if not args.verify_only and sum(map(bool, (args.source, args.pair, args.section, args.certify))) != 1:
+        parser.error("select exactly one source, --section, --pair or --certify")
+    limits = (args.chunk_mib, args.first_mib, args.workers, args.budget_mib)
+    if any(n is not None and n <= 0 for n in limits):
+        parser.error("limits must be positive")
+    if not args.source and (args.generation is not None or args.offset or args.bytes is not None or args.adc):
+        parser.error("generation, offset, bytes and adc require a source URI")
+    if args.certify:
+        if not args.sha256:
+            parser.error("--certify requires a known --sha256")
+        manifest = make_manifest(args.certify, args.sha256, (args.chunk_mib or 128)*MIB,
+                                 args.workers or min(32, resources()[0]))
+        manifest.save(args.output)
+        return
+    if args.pair and (args.manifest or args.sha256 or args.first):
+        parser.error("the pair uses its own checksums and file boundaries")
+    if args.source and args.verify and not (args.manifest or args.sha256):
+        parser.error("a general URI requires --sha256 or --manifest for verification")
+    if args.verify_only:
+        if args.pair:
+            import stream
+            from relay import PARTS
+            for number, (size, expected) in PARTS.items():
+                path = args.output / Path(f"{stream.PREFIX}{number}.basalt").name
+                if path.stat().st_size != size:
+                    raise ValueError("unexpected part size")
+                verify_file(path, sha256=expected)
+        else:
+            if args.section == "experts" and not args.manifest:
+                args.manifest = Path(__file__).with_name("1214-experts.json")
+            if args.section == "engram" and not args.sha256:
+                args.sha256 = "add93bda4b96a9453587ae7bd55b3db07786447585d488779546fb4095803d54"
+            if not args.manifest and not args.sha256:
+                parser.error("provide a trusted manifest or SHA-256 to check offline")
+            manifest = Manifest.load(args.manifest, sha256=args.sha256) if args.manifest else None
+            verify_file(args.output, sha256=args.sha256, manifest=manifest, workers=args.workers)
+        print(json.dumps(dict(output=str(args.output), verified=True)))
+        return
+
+    def get(source, output, start, length, expected, reference=None):
+        manifest = Manifest.load(reference, size=length, sha256=expected) if reference else None
+        row = download(source, output, offset=start, size=length, sha256=expected, manifest=manifest,
+                       workers=args.workers, backend=args.backend, priority=args.first,
+                       chunk=args.chunk_mib and args.chunk_mib*MIB, first_chunk=args.first_mib and args.first_mib*MIB,
+                       budget=args.budget_mib and args.budget_mib*MIB, mapped=args.mapped,
+                       direct=args.direct, resume=not args.no_resume)
+        print(json.dumps(dict(output=str(output), generation=source.generation or None, **row)), flush=True)
+
+    if args.source:
+        import stream
+        model = args.source.startswith(f"gs://{stream.BUCKET}/")
+        if model:
+            stream.require_iowa()
+        source = Source.open(args.source, generation=args.generation, credentials=adc() if args.adc else None,
+                             standard=model)
+        get(source, args.output, args.offset, args.bytes, args.sha256, args.manifest)
+        return
+    import stream
+    parts = stream.open_pair()
+    sections = stream.sections(parts)
+    if args.section:
+        if args.section.encode() not in sections:
+            parser.error("unknown pack section")
+        obj, base, size, expected = sections[args.section.encode()]
+        if args.sha256 and args.sha256 != expected:
+            raise ValueError("unexpected section SHA-256")
+        reference = args.manifest
+        if not reference and args.verify and args.section == "experts":
+            reference = Path(stream.__file__).with_name("1214-experts.json")
+        get(stream.source_for(obj), args.output, base, size,
+            expected if args.verify or args.sha256 or reference else None, reference)
+    else:
+        from relay import PARTS
+        args.output.mkdir(mode=0o700, parents=True, exist_ok=True)
+        for i, obj in enumerate(parts, 1):
+            size, expected = PARTS[f"{i:02}"]
+            if obj.size != size:
+                raise ValueError("unexpected part size")
+            path = args.output / Path(f"{stream.PREFIX}{i:02}.basalt").name
+            get(stream.source_for(obj), path, 0, size, expected if args.verify else None)
+
+
+if __name__ == "__main__":
+    os.umask(0o077)
+    try:
+        main()
+    except (OSError, ValueError, RuntimeError) as exc:
+        sys.exit(f"download failed: {exc}")

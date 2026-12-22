@@ -1,0 +1,30 @@
+#!/bin/bash
+# Paired full-size cold transfer probes. Run on the G4 with scratch mounted.
+set -euo pipefail
+cd "$(dirname "$0")"
+mountpoint -q /mnt/ds41
+root=$(mktemp -d /mnt/ds41/parallel.XXXXXXXX)
+results=$(mktemp -d "$HOME/parallel-results.XXXXXXXX")
+echo "Results $results"
+echo "Scratch $root"
+sha256sum stream.py processes.py > "$results/source.txt"
+run() {
+    local name=$1
+    shift
+    date -u
+    python3 -B processes.py --processes 8 --threads 4 --chunk-mib 8 "$@" | tee "$results/$name.json"
+}
+check() {
+    local file
+    for file in "$@"; do
+        echo "add93bda4b96a9453587ae7bd55b3db07786447585d488779546fb4095803d54  $root/$file"
+    done | sha256sum -c | tee -a "$results/checks.txt"
+}
+mem=(--ram-mib 163840 --gpu-mib 81920)
+run parallel "${mem[@]}" --output "$root/parallel"
+check parallel
+run parallel-memory "${mem[@]}"
+run parallel-disk --output "$root/parallel-disk"
+run parallel-repeat "${mem[@]}" --output "$root/parallel-repeat"
+check parallel-disk parallel-repeat
+date -u

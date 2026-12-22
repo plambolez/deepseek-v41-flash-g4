@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""Offline checks for the quant probes, optionally with a private result directory."""
+
+import argparse
+import hashlib
+import importlib.util
+import json
+import os
+import subprocess as sp
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+RESULTS = ROOT / "results"
+
+
+def validate(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def public():
+    def result(name):
+        return json.loads((RESULTS / name).read_bytes())
+
+    for name in ("zero", "exact"):
+        rows = (RESULTS / (name + ".sha256")).read_text().splitlines()
+        validate([r[66:] for r in rows] == [f"{i:02}" for i in range(40)], "incomplete manifests")
+        for r in rows:
+            validate(len(bytes.fromhex(r[:64])) == 32, "invalid manifest")
+    fast = result("fast.json")
+    validate(len(fast["cuda"]) == 51 and len({r["layout"] for r in fast["cuda"]}) == 22,
+             "missing CUDA layout or variant")
+    validate(all(t["no_expert_io_observed"] for t in fast["trials"].values() if t["mode"] == "resident"),
+             "unexpected archive I/O")
+    validate([r["positions"] for r in fast["parity"]] == [807, 807, 808, 808, 807], "parity cases")
+    for run in fast["trials"].values():
+        targets = [run["cases"][name] for name in ("code", "prose", "reason", "structured")]
+        rate = 1000 * sum(r["predicted_n"] for r in targets) / sum(r["predicted_ms"] for r in targets)
+        validate(round(rate, 3) == run["mixed_tokens_s"], "incorrect pooled decode rate")
+    cpu = result("cpu.json")
+    g4 = result("g4.json")
+    estimates = result("placement.json")
+    for mode, archive in cpu["cpu_shards"].items():
+        plan = cpu["host_placements"]["ctx_" + mode]["114"]
+        validate(archive["bytes"] == plan["profile_host_bytes"], "placement differs")
+        validate(archive["matrix_checks"] == 32400, "incomplete verification")
+    validate(sum(cpu["profile"]["scales"].values()) * 32 == cpu["profile"]["weights"], "scale totals")
+    validate(g4["matching_layer_hashes"] == 40 and len(g4["runs"]) == 13, "incomplete G4 experiment")
+    validate(g4["identical_returned_positions_per_run"] == 39, "incomplete output comparison")
+    for tag, measures in g4["times"].items():
+        expected = 0 if tag.startswith("oracle") else 1.235801 if tag.startswith("diag") else 1
+        validate(abs(measures["all_steps"]["tile_byte_ratio"] - expected) < 1e-5, "unexpected tile count")
+        if not tag.startswith("oracle"):
+            validate(g4["runs"][tag]["watched_files"] == 41, "incomplete file observations")
+    for case in estimates["cases"]:
+        validate(sum(case["gpu_hits_histogram"]) == 34 * 40, "missing route intervals")
+        for limits in case["limits"].values():
+            validate(limits["30"]["native_GB_s"] < limits["35"]["native_GB_s"], "invalid timing bound")
+    validate(len(estimates["paired_extrapolation"]) == 10, "incomplete byte-code experiment")
+
+
+def run(directory):
+    python = [sys.executable, "-B"]
+    for path in ROOT.rglob("*.py"):
+        compile(path.read_text(), str(path), "exec")
+    for path in ROOT.rglob("*.sh"):
+        sp.run(["bash", "-n", path], check=True)
+    public()
+    with tempfile.TemporaryDirectory() as work:
+        tmp = Path(work)
+
+        def build(name):
+            dest = tmp / Path(name).name
+            sp.run(
+                [
+                    os.environ.get("CXX", "c++"),
+                    "-std=c++20",
+                    "-O2",
+                    "-Wall",
+                    "-Wextra",
+                    ROOT / (name + ".cpp"),
+                    "-o",
+                    dest,
+                ],
+                check=True,
+            )
+            return dest
+
+        sp.run([build("test_roundtrip"), RESULTS / "contexts.txt"], check=True)
+        pairs = build("pairs")
+        sp.run([build("fast/gpu_test")], check=True)
+        host = build("fast/host_test")
+        sp.run([host] + ([directory / "traces/replay.bin"] if directory else []), check=True)
+        sp.run([*python, ROOT / "fast/engine_test.py"], check=True)
+        sp.run([*python, ROOT / "fast/workload/test_workload.py"], check=True)
+        if importlib.util.find_spec("numpy") is not None:
+            sp.run([*python, ROOT / "fast/plan_test.py"], check=True)
+            sp.run([*python, ROOT / "fast/engram_test.py"], check=True)
+        else:
+            print("Optional planner checks skipped (NumPy unavailable).")
+        sp.run([*python, ROOT / "live/test_overlay.py"], check=True)
+        print("Portable codecs, result invariants and disposable v3 overlays passed.", flush=True)
+        if not directory:
+            return
+        for line in (directory / "SHA256SUMS").read_text().splitlines():
+            sha, name = line.split("  ", 1)
+            digest = hashlib.sha256()
+            with (directory / name).open("rb") as f:
+                while data := f.read(1 << 20):
+                    digest.update(data)
+            validate(digest.hexdigest() == sha, "checksum mismatch in " + name)
+        print("Private input checksums passed.", flush=True)
+
+        def compare(cmd, name):
+            data = sp.check_output(cmd)
+            validate(data == (RESULTS / name).read_bytes(), "changed result " + name)
+            print("Reproduced " + name, flush=True)
+
+        compare([*python, ROOT / "report.py", directory], "cpu.json")
+        compare([*python, ROOT / "live/report.py", directory], "g4.json")
+        compare([pairs, directory / "traces/replay.bin"], "pairs.jsonl")
+        compare([*python, ROOT / "placement.py", directory], "placement.json")
+        for name, extra in (("entropy", []), ("contexts", ["--patterns", directory / "patterns.jsonl"])):
+            dest = tmp / name
+            sp.run(
+                [*python, ROOT / "entropy.py", directory / "profile.jsonl", dest, *extra],
+                stdout=sp.DEVNULL,
+                check=True,
+            )
+            validate(dest.read_bytes() == (RESULTS / (name + ".txt")).read_bytes(), "changed " + name)
+        print("Entropy tables reproduced.")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("directory", type=Path, nargs="?", help="private capture, optional")
+    run(parser.parse_args().directory)

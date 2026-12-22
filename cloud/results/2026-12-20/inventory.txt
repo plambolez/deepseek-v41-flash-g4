@@ -1,0 +1,157 @@
+Sun Dec 20 03:04:13 UTC 2026
+Linux 7.0.0-1021-gcp x86_64 GNU/Linux
+us-central1-b
+
+Architecture:                            x86_64
+CPU op-mode(s):                          32-bit, 64-bit
+Address sizes:                           52 bits physical, 57 bits virtual
+Byte Order:                              Little Endian
+CPU(s):                                  48
+On-line CPU(s) list:                     0-47
+Vendor ID:                               AuthenticAMD
+Model name:                              AMD EPYC 9B45
+CPU family:                              26
+Model:                                   2
+Thread(s) per core:                      2
+Core(s) per socket:                      24
+Socket(s):                               1
+Stepping:                                1
+BogoMIPS:                                5400.00
+Flags:                                   fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ht syscall nx mmxext fxsr_opt pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology nonstop_tsc cpuid extd_apicid aperfmperf tsc_known_freq pni pclmulqdq monitor ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt aes xsave avx f16c rdrand hypervisor lahf_lm cmp_legacy cr8_legacy abm sse4a misalignsse 3dnowprefetch osvw topoext mwaitx ssbd ibrs ibpb stibp ibrs_enhanced vmmcall fsgsbase tsc_adjust bmi1 avx2 smep bmi2 invpcid avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves avx_vnni avx512_bf16 clzero xsaveerptr wbnoinvd arat avx512vbmi umip pku ospke avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq rdpid movdiri movdir64b avx512_vp2intersect flush_l1d
+Hypervisor vendor:                       KVM
+Virtualization type:                     full
+L1d cache:                               1.1 MiB (24 instances)
+L1i cache:                               768 KiB (24 instances)
+L2 cache:                                24 MiB (24 instances)
+L3 cache:                                96 MiB (3 instances)
+NUMA node(s):                            1
+NUMA node0 CPU(s):                       0-47
+Vulnerability Gather data sampling:      Not affected
+Vulnerability Ghostwrite:                Not affected
+Vulnerability Indirect target selection: Not affected
+Vulnerability Itlb multihit:             Not affected
+Vulnerability L1tf:                      Not affected
+Vulnerability Mds:                       Not affected
+Vulnerability Meltdown:                  Not affected
+Vulnerability Mmio stale data:           Not affected
+Vulnerability Old microcode:             Not affected
+Vulnerability Reg file data sampling:    Not affected
+Vulnerability Retbleed:                  Not affected
+Vulnerability Spec rstack overflow:      Mitigation; IBPB on VMEXIT only
+Vulnerability Spec store bypass:         Mitigation; Speculative Store Bypass disabled via prctl
+Vulnerability Spectre v1:                Mitigation; usercopy/swapgs barriers and __user pointer sanitization
+Vulnerability Spectre v2:                Mitigation; Enhanced / Automatic IBRS; IBPB conditional; STIBP always-on; PBRSB-eIBRS Not affected; BHI Not affected
+Vulnerability Srbds:                     Not affected
+Vulnerability Tsa:                       Vulnerable: No microcode
+Vulnerability Tsx async abort:           Not affected
+Vulnerability Vmscape:                   Not affected
+CPU CORE SOCKET NODE L1d:L1i:L2:L3 ONLINE
+  0    0      0    0 0:0:0:0          yes
+  1    1      0    0 1:1:1:0          yes
+  2    2      0    0 2:2:2:0          yes
+  3    3      0    0 3:3:3:0          yes
+  4    4      0    0 4:4:4:0          yes
+  5    5      0    0 5:5:5:0          yes
+  6    6      0    0 6:6:6:0          yes
+  7    7      0    0 7:7:7:0          yes
+  8    8      0    0 8:8:8:1          yes
+  9    9      0    0 9:9:9:1          yes
+ 10   10      0    0 10:10:10:1       yes
+ 11   11      0    0 11:11:11:1       yes
+ 12   12      0    0 12:12:12:1       yes
+ 13   13      0    0 13:13:13:1       yes
+ 14   14      0    0 14:14:14:1       yes
+ 15   15      0    0 15:15:15:1       yes
+ 16   16      0    0 16:16:16:2       yes
+ 17   17      0    0 17:17:17:2       yes
+ 18   18      0    0 18:18:18:2       yes
+ 19   19      0    0 19:19:19:2       yes
+ 20   20      0    0 20:20:20:2       yes
+ 21   21      0    0 21:21:21:2       yes
+ 22   22      0    0 22:22:22:2       yes
+ 23   23      0    0 23:23:23:2       yes
+ 24    0      0    0 0:0:0:0          yes
+ 25    1      0    0 1:1:1:0          yes
+ 26    2      0    0 2:2:2:0          yes
+ 27    3      0    0 3:3:3:0          yes
+ 28    4      0    0 4:4:4:0          yes
+ 29    5      0    0 5:5:5:0          yes
+ 30    6      0    0 6:6:6:0          yes
+ 31    7      0    0 7:7:7:0          yes
+ 32    8      0    0 8:8:8:1          yes
+ 33    9      0    0 9:9:9:1          yes
+ 34   10      0    0 10:10:10:1       yes
+ 35   11      0    0 11:11:11:1       yes
+ 36   12      0    0 12:12:12:1       yes
+ 37   13      0    0 13:13:13:1       yes
+ 38   14      0    0 14:14:14:1       yes
+ 39   15      0    0 15:15:15:1       yes
+ 40   16      0    0 16:16:16:2       yes
+ 41   17      0    0 17:17:17:2       yes
+ 42   18      0    0 18:18:18:2       yes
+ 43   19      0    0 19:19:19:2       yes
+ 44   20      0    0 20:20:20:2       yes
+ 45   21      0    0 21:21:21:2       yes
+ 46   22      0    0 22:22:22:2       yes
+ 47   23      0    0 23:23:23:2       yes
+available: 1 nodes (0)
+node 0 cpus: 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47
+node 0 size: 181111 MB
+node 0 free: 179565 MB
+node distances:
+node   0
+  0:  10
+MemTotal:       185458524 kB
+MemAvailable:   183305404 kB
+Unevictable:       27236 kB
+Mlocked:           27236 kB
+SwapFree:              0 kB
+AnonHugePages:         0 kB
+23182312
+name, driver_version, compute_cap, memory.total [MiB], memory.free [MiB], power.limit [W], pcie.link.gen.max, pcie.link.width.max
+NVIDIA RTX PRO 6000 Blackwell Server Edition, 580.196.07, 12.0, 97887 MiB, 97250 MiB, 600.00 W, 5, 16
+    GPU0    CPU Affinity    NUMA Affinity    GPU NUMA ID
+GPU0     X     0-47    0        N/A
+
+Legend:
+
+  X    = Self
+  SYS  = Connection traversing PCIe as well as the SMP interconnect between NUMA nodes (e.g., QPI/UPI)
+  NODE = Connection traversing PCIe as well as the interconnect between PCIe Host Bridges within a NUMA node
+  PHB  = Connection traversing PCIe as well as a PCIe Host Bridge (typically the CPU)
+  PXB  = Connection traversing multiple PCIe bridges (without traversing the PCIe Host Bridge)
+  PIX  = Connection traversing at most a single PCIe bridge
+  NV#  = Connection traversing a bonded set of # NVLinks
+nvcc: NVIDIA (R) Cuda compiler driver
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Wed_Aug_20_01:58:59_PM_PDT_2025
+Cuda compilation tools, release 13.0, V13.0.88
+Build cuda_13.0.r13.0/compiler.36424714_0
+v0.10.0
+NAME         TYPE    SIZE MODEL        TRAN   LOG-SEC PHY-SEC MOUNTPOINTS
+loop0        loop   66.8M                         512     512 /snap/core24/2322
+loop1        loop  270.9M                         512     512 /snap/google-cloud-cli/531
+loop2        loop   32.5M                         512     512 /snap/snapd/28332
+nvme0n1      disk     80G nvme_card-pd nvme       512     512
+├─nvme0n1p1  part     79G              nvme       512     512 /
+├─nvme0n1p14 part      4M              nvme       512     512
+├─nvme0n1p15 part    106M              nvme       512     512 /boot/efi
+└─nvme0n1p16 part    913M              nvme       512     512 /boot
+nvme2n1      disk    375G nvme_card1   nvme      4096    4096
+└─md127      raid0   1.5T                        4096    4096 /mnt/ds41
+nvme1n1      disk    375G nvme_card0   nvme      4096    4096
+└─md127      raid0   1.5T                        4096    4096 /mnt/ds41
+nvme3n1      disk    375G nvme_card2   nvme      4096    4096
+└─md127      raid0   1.5T                        4096    4096 /mnt/ds41
+nvme4n1      disk    375G nvme_card3   nvme      4096    4096
+└─md127      raid0   1.5T                        4096    4096 /mnt/ds41
+Personalities : [raid0]
+md127 : active raid0 nvme4n1[3] nvme3n1[2] nvme2n1[1] nvme1n1[0]
+      1572335616 blocks super 1.2 512k chunks
+
+unused devices: <none>
+TARGET    SOURCE     FSTYPE OPTIONS
+/mnt/ds41 /dev/md127 ext4   rw,noatime,stripe=512
+e7ffb9670a952dec96aba7aef82b3acebac300e06b97f6f5f1060072a5bb4db2  stream.py
+edc9e6c60297df82e3bbd0e66c0e3a9e307cd7c50cd134bb40dbbc3bd2c49b77  trial
+65fe64b5ee46f0c2f29742747a4f13ba0dadef2df0067bc083dbcb268db393db  processes.py

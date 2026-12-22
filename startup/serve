@@ -1,0 +1,4 @@
+#!/bin/bash
+# Keep the loopback API and its G4 alive for this terminal session.
+set -euo pipefail
+exec python3 -B "$(dirname "$0")/benchmark/cold.py" --serve "$@"

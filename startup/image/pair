@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+"""Build a versioned dev image once and derive its prod peer from that exact disk."""
+import argparse
+import gzip
+import hashlib
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tarfile
+import tempfile
+import time
+
+ZONE = "us-central1-b"
+BASE = "ubuntu-2404-noble-amd64-v20261217"
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "cloud"))
+import gce_config as gce
+
+
+def bundle(path, fmx=False):
+    # Worktree contents, limited to tracked engine sources and explicit runtime inputs.
+    files = subprocess.check_output(["git", "ls-files", "-z", "--", "basalt"], cwd=ROOT)
+    names = {name: name for name in files.decode().split("\0") if name}
+    if "basalt/CMakeLists.txt" not in names:
+        raise ValueError("the tracked Basalt snapshot is missing")
+    for item in ["boot", "ds41.service", "finalize"]:
+        names["ds41/" + item] = "startup/image/" + item
+    names.update({"ds41/scratch": "cloud/scratch", "ds41/stream.py": "cloud/stream.py",
+                  "ds41/1214-experts.json": "cloud/1214-experts.json",
+                  "ds41/download": "cloud/download", "ds41/relay.py": "cloud/relay.py",
+                  "ds41/start-serving": "startup/start-serving",
+                  "ds41/loader/sidecar.py": "startup/loader/sidecar.py"})
+    for item in ["__init__.py", "source.py", "transfer.py", "checksums.py", "files.py",
+                 "build", "transport.hpp", "client.cpp"]:
+        names["ds41/ds41_download/" + item] = "cloud/ds41_download/" + item
+    if fmx:
+        names["ds41/fmx-image"] = "startup/image/fmx-image"
+        for item in ("fmx.py", "fmx_guest.py", "elastic.py"):
+            names["ds41/loader/" + item] = "startup/loader/" + item
+    with path.open("wb") as file, gzip.GzipFile(filename="", fileobj=file, mode="wb", mtime=0) as gz:
+        with tarfile.open(fileobj=gz, mode="w|") as archive:
+            for dest, name in sorted(names.items()):
+                src = ROOT / name
+                if src.is_symlink() or not src.is_file():
+                    raise ValueError(f"expected regular file: {name}")
+                info = tarfile.TarInfo(dest)
+                info.mode = 0o755 if src.stat().st_mode & 0o111 else 0o644
+                info.size = src.stat().st_size
+                with src.open("rb") as source:
+                    archive.addfile(info, source)
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def gcloud(*args, capture=False):
+    result = subprocess.run(["gcloud", "--project=" + gce.project(), "--quiet", *args],
+                            cwd=ROOT, text=True, check=True,
+                            stdout=subprocess.PIPE if capture else None)
+    if capture:
+        return result.stdout.strip()
+
+
+def build(role, version, fmx=False, from_dev=None):
+    project, bucket, reader = gce.project(), gce.bucket(), gce.reader()
+    prefix = gce.image_prefix()
+    owner = gce.owner() if fmx else None
+    family = f"{prefix}-{role}"
+    image = f"{family}-{version}"
+    vm = "ds41-bake-" + role + "-" + version
+    parent = f"{prefix}-dev-{version}"
+    metadata = f"block-project-ssh-keys=TRUE,ds41-bucket={bucket}"
+    if role == "dev":
+        with tempfile.TemporaryDirectory() as tmp:
+            archive = Path(tmp) / "bundle.tar.gz"
+            digest = bundle(archive, True) if fmx else bundle(archive)
+            print("Source SHA-256", digest, flush=True)
+            gcloud("storage", "cp", "--no-clobber", str(archive), f"gs://{bucket}/build/{digest}.tar.gz")
+        source = f"{prefix}-dev-{from_dev}" if from_dev else BASE
+        script = "startup/image/rebuild" if from_dev else "cloud/build.sh"
+        metadata += ",ds41-build-digest=" + digest
+        description = "Basalt SM120 dev bundle " + digest
+    else:
+        source = parent
+        script = "startup/image/prod"
+        description = "Basalt SM120 production from " + parent
+    zone = "--zone=" + ZONE
+    gcloud("compute", "instances", "create", vm, zone, "--image=" + source,
+           "--image-project=" + ("ubuntu-os-cloud" if role == "dev" and not from_dev else project),
+           "--machine-type=e2-standard-16" if role == "dev" else "--machine-type=e2-standard-4",
+           "--boot-disk-size=80GB", "--boot-disk-type=pd-balanced",
+           "--service-account=" + reader, "--scopes=storage-ro",
+           "--max-run-duration=2h", "--instance-termination-action=STOP",
+           "--metadata=" + metadata, "--metadata-from-file=startup-script=" + script,
+           "--labels=purpose=ds41-builder" + (f",owner={owner}" if fmx else ""))
+    def identity():
+        state = json.loads(gcloud("compute", "instances", "describe", vm, zone, "--format=json", capture=True))
+        disks = state["disks"]
+        if (state["name"] != vm or not state["zone"].endswith("/" + ZONE)
+                or state["labels"].get("owner") != owner
+                or len(disks) != 1 or not disks[0]["autoDelete"]
+                or not disks[0]["source"].endswith("/disks/" + vm)):
+            raise RuntimeError("unexpected builder ownership or disk")
+        return state["id"]
+
+    original = identity() if fmx else None
+    # Keep a failed builder available for inspection, bounded by the CPU VM deadline.
+    try:
+        until = time.monotonic() + 6200
+        while time.monotonic() < until:
+            time.sleep(20)
+            log = gcloud("compute", "instances", "get-serial-port-output", vm, zone, capture=True)
+            if "DS41 BUILD FAILED" in log or 'Script "startup-script" failed' in log:
+                raise RuntimeError("guest build failed")
+            if "DS41 PAIR COMPLETE " + role in log:
+                break
+        else:
+            raise TimeoutError("guest did not report completion within 6200s")
+        if fmx and identity() != original:
+            raise RuntimeError("builder replaced during build")
+        gcloud("compute", "instances", "stop", vm, zone)
+        gcloud("compute", "images", "create", image, "--family=" + family + ("-fmx" if fmx else ""), "--source-disk=" + vm,
+               "--source-disk-zone=" + ZONE, "--storage-location=us-central1",
+               "--guest-os-features=UEFI_COMPATIBLE,GVNIC", "--description=" + description)
+    except BaseException:
+        print(f"Inspect {vm} in {ZONE}. Remove the temporary builder and disk after diagnosis.", flush=True)
+        raise
+    if fmx and identity() != original:
+        raise RuntimeError("builder replaced during capture")
+    gcloud("compute", "instances", "delete", vm, zone)
+
+
+if __name__ == "__main__":
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("role", choices=["dev", "prod"])
+    cli.add_argument("version", help="unique image pair tag, e.g. v2")
+    cli.add_argument("--fmx", action="store_true", help="build the single-G4 streamed FMX1 image pair")
+    cli.add_argument("--from-dev", metavar="TAG", help="reuse a matched FMX1 dev toolchain for source-only edits")
+    options = cli.parse_args()
+    if options.from_dev and (not options.fmx or options.role != "dev" or options.from_dev == options.version
+                             or not re.fullmatch(r"[a-z][a-z0-9-]{0,28}[a-z0-9]", options.from_dev)):
+        cli.error("--from-dev needs --fmx dev and a different base tag")
+    if not re.fullmatch(r"[a-z][a-z0-9-]{0,28}[a-z0-9]", options.version):
+        cli.error("use a 2–30 character lowercase image tag")
+    try:
+        build(options.role, options.version, options.fmx, options.from_dev)
+    except ValueError as exc:
+        cli.error(str(exc))

@@ -1,0 +1,10 @@
+[
+  {"offset": 0,          "bytes": 402653184, "first": false},
+  {"offset": 402653184,  "bytes": 134217728, "first": true},
+  {"offset": 536870912,  "bytes": 402653184, "first": false},
+  {"offset": 939524096,  "bytes": 134217728, "first": true},
+  {"offset": 1073741824, "bytes": 402653184, "first": false},
+  {"offset": 1476395008, "bytes": 134217728, "first": true},
+  {"offset": 1610612736, "bytes": 402653184, "first": false},
+  {"offset": 2013265920, "bytes": 134217728, "first": true}
+]

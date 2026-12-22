@@ -1,0 +1,32 @@
+#!/bin/bash
+# FMX1 image marker and best-effort early read-ahead. No network or weight files.
+set -euo pipefail
+cd /opt/ds41
+if [[ ${1:-} == --list ]]; then
+    # Capture what the system interpreter imports, including bytecode when
+    # Ubuntu supplies it. The API server uses the separate Basalt environment.
+    /usr/bin/python3 -B - <<'PY'
+import os
+import sys
+import stream
+import loader.fmx_guest
+
+files = {sys.executable}
+for module in tuple(sys.modules.values()):
+    for field in ("__file__", "__cached__"):
+        path = getattr(module, field, None)
+        if path and path.startswith(("/usr/", "/opt/")) and os.path.isfile(path):
+            files.add(path)
+for path in sorted(files):
+    print(path, end="\0")
+PY
+    printf '%s\0' /opt/basalt/bin/basalt /opt/ds41/ds41_download/libds41_curl.so
+    find /opt/basalt/serve /opt/basalt/.venv -type f \( -name '*.py' -o -name '*.so*' \) -print0
+    exit 0
+fi
+# Do not exercise the serving runtime on CPU builders. This job only reads
+# the captured system and application files, under the serving account.
+grep -qsx 0x10de /sys/bus/pci/devices/*/vendor || exit 0
+echo "FMX1 read-ahead start $(cut -d' ' -f1 /proc/uptime)"
+xargs -0 -P 24 -n 8 cat -- < boot.files > /dev/null
+echo "FMX1 read-ahead done $(cut -d' ' -f1 /proc/uptime)"

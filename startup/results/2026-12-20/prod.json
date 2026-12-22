@@ -1,0 +1,269 @@
+{
+  "source_revision": "b318047",
+  "zone": "us-central1-f",
+  "image": "${IMAGE_PREFIX}-prod-v3",
+  "options": {
+    "model": "ds41",
+    "max_tokens": 64,
+    "temperature": 0,
+    "stream": true,
+    "stream_options": {
+      "include_usage": true
+    },
+    "return_progress": true,
+    "reasoning_effort": "none"
+  },
+  "prompt_sha256": "c9eb12b09c09809910b6b49bf86bd6863a2629631b41320fe44d93da536b6134",
+  "client_s": {
+    "submitted": 3.4e-05,
+    "create_requested": 0.000281,
+    "create_returned": 19.950258,
+    "opening_ssh": 19.950541,
+    "ssh_ready": 51.168709,
+    "http_available": 69.2737,
+    "engine_available": 472.206708,
+    "request_sent": 472.208983,
+    "response_headers": 472.690372,
+    "first_text": 475.614244,
+    "first_visible": 475.614769,
+    "completed": 475.754543,
+    "deleted": 573.345463
+  },
+  "guest": [
+    {
+      "event": "guest_start",
+      "uptime_s": 6.55,
+      "unix_ms": 1797760723184
+    },
+    {
+      "event": "network_ready",
+      "uptime_s": 6.82,
+      "unix_ms": 1797760723454
+    },
+    {
+      "event": "scratch_start",
+      "uptime_s": 6.82,
+      "unix_ms": 1797760723455
+    },
+    {
+      "event": "gpu_start",
+      "uptime_s": 6.82,
+      "unix_ms": 1797760723455
+    },
+    {
+      "event": "gpu_ready",
+      "uptime_s": 8.57,
+      "unix_ms": 1797760725205
+    },
+    {
+      "event": "scratch_ready",
+      "uptime_s": 9.68,
+      "unix_ms": 1797760726313
+    },
+    {
+      "event": "serving_start",
+      "uptime_s": 9.68,
+      "unix_ms": 1797760726316
+    },
+    {
+      "event": "stage_start",
+      "uptime_s": 21.570675656,
+      "unix_ms": 1797760738196,
+      "generations": [
+        "native-01",
+        "native-02"
+      ],
+      "remote": true
+    },
+    {
+      "event": "metadata_dense_ready",
+      "uptime_s": 39.43804418,
+      "unix_ms": 1797760756063
+    },
+    {
+      "event": "sidecar_start",
+      "uptime_s": 39.438224526,
+      "unix_ms": 1797760756063
+    },
+    {
+      "event": "server_start",
+      "uptime_s": 39.739414172,
+      "unix_ms": 1797760756365
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 69.292568172,
+      "unix_ms": 1797760785918,
+      "written": 34359738368,
+      "total": 491535862800
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 92.949541426,
+      "unix_ms": 1797760809575,
+      "written": 68719476736,
+      "total": 491535862800
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 116.520532313,
+      "unix_ms": 1797760833146,
+      "written": 103079215104,
+      "total": 491535862800
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 142.723347379,
+      "unix_ms": 1797760859348,
+      "written": 137438953472,
+      "total": 491535862800
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 172.373634938,
+      "unix_ms": 1797760888999,
+      "written": 171798691840,
+      "total": 491535862800
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 202.727884017,
+      "unix_ms": 1797760919353,
+      "written": 206158430208,
+      "total": 491535862800
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 233.821187562,
+      "unix_ms": 1797760950446,
+      "written": 240518168576,
+      "total": 491535862800
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 259.463029312,
+      "unix_ms": 1797760976088,
+      "written": 274877906944,
+      "total": 491535862800
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 287.307828536,
+      "unix_ms": 1797761003933,
+      "written": 309237645312,
+      "total": 491535862800
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 315.076956042,
+      "unix_ms": 1797761031702,
+      "written": 343597383680,
+      "total": 491535862800
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 342.274277451,
+      "unix_ms": 1797761058899,
+      "written": 377957122048,
+      "total": 491535862800
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 371.654894418,
+      "unix_ms": 1797761088280,
+      "written": 412316860416,
+      "total": 491535862800
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 400.663566469,
+      "unix_ms": 1797761117289,
+      "written": 446676598784,
+      "total": 491535862800
+    },
+    {
+      "event": "stage_progress",
+      "uptime_s": 429.31122492,
+      "unix_ms": 1797761145936,
+      "written": 481036337152,
+      "total": 491535862800
+    },
+    {
+      "event": "writes_complete",
+      "uptime_s": 438.522833099,
+      "unix_ms": 1797761155148
+    },
+    {
+      "event": "local_pack_ready",
+      "uptime_s": 440.653909913,
+      "unix_ms": 1797761157279
+    }
+  ],
+  "guest_build_and_gpu": [
+    "name, power.limit [W], driver_version, memory.total [MiB]",
+    "NVIDIA RTX PRO 6000 Blackwell Server Edition, 600.00 W, 580.196.07, 97887 MiB",
+    "v0.10.0",
+    "86eaa8c754f36a7c2bc35ff5ea5149c68b94cf1034d7870cac0087daf0996fc2"
+  ],
+  "response": {
+    "first_text_s": 475.614244,
+    "first_visible_s": 475.614769,
+    "post_to_visible_s": 3.405786,
+    "completion_s": 475.754543,
+    "answer": "42",
+    "usage": {
+      "prompt_tokens": 16,
+      "completion_tokens": 2,
+      "total_tokens": 18,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      }
+    },
+    "server_timings": {
+      "cache_n": 0,
+      "prompt_n": 16,
+      "prompt_ms": 2713.6,
+      "prompt_per_token_ms": 169.6,
+      "prompt_per_second": 5.9,
+      "predicted_n": 2,
+      "predicted_ms": 143.1,
+      "predicted_per_token_ms": 71.55,
+      "predicted_per_second": 14.0,
+      "read_ms": 2713.1,
+      "read_per_second": 5.9,
+      "decode_windows": 1,
+      "decode_window_tokens": 2,
+      "draft_n": 0,
+      "draft_n_accepted": 0
+    },
+    "finish_reason": "stop",
+    "cold_start": true
+  },
+  "server_excerpt": [
+    "ds41 loader serving 288777830400 expert bytes from generation native-01",
+    "[server] ds41  ctx=131072 kv=fp8 resident-budget=136GiB max-running=1 verify-window=0 temp=1.0 top_p=1.0",
+    "[server] auto     ram-experts=145.9GB pool=23",
+    "[server] ram      floor 5.8 GiB of 153.9 GiB free",
+    "[server] warning: 3560 experts on SSD (62.3 GiB) \u00b7 free 62.3 GiB RAM, or --gpu 0,1 --gpu-mode peer",
+    "[server] placed   cuda0 79.1GiB 139.2s",
+    "[server] placed   ram 135.9GiB 178.2s",
+    "ds41 loader released backing file gate",
+    "[server] loaded   214.9GiB 396.5s  cuda0=79.0GiB ram=135.9GiB",
+    "[server] s1 done  pp=16/0c 2.7s  tg=2 14.0t/s  ttft=2.9s  end=stop  hit=37.7%  pcie=0.0%  ssd=8.5%"
+  ],
+  "engine_excerpt": [
+    "12-20 09:59:26 basalt deepseek41: expert homes of 384 per layer: main card 101, second card 0, RAM 194, file 89; main card copies 0 (87826 MiB free as the tier opened)",
+    "12-20 09:59:26 basalt deepseek41: VRAM expert tier 70.74 GiB, 101 of 384 experts per layer (26%); CPU pool 23 workers",
+    "12-20 10:02:25 basalt loader: streamed 221847552000 bytes during 178.073 s load, waiting for local files",
+    "12-20 10:05:57 basalt loader: local files ready after 212.206 s wait",
+    "12-20 10:06:03 basalt deepseek41: RAM expert tier 135.9 GiB (194 of 384 experts per layer) loaded in 396.2 s",
+    "12-20 10:06:03 basalt deepseek41: VRAM expert tier 117 of 384 experts per layer (101 beside the prompt workspaces)",
+    "12-20 10:06:03 basalt serve: 3403 MiB of VRAM free with everything loaded",
+    "12-20 10:06:06 basalt deepseek41: prefill chunk of 15 tokens: attention 36 ms, ffn 2647 ms, engram 3 ms (wait 0, io 0, dequant 3, host 0), other 10 ms; layers 1.. 2606 ms (2673 ms per pass)",
+    "12-20 10:06:07 basalt serve: prompt 16 tokens = 0 reused + 16 read in 2714 ms (5.9 tok/s), net read in 2713 ms (5.9 tok/s), 2 generated in 348 ms (5.7 tok/s), drafts accepted 0 of 0, 1 checkpoints",
+    "12-20 10:06:07 basalt serve: decode expert cache hit rate: 37.8% (272 hits / 720 lookups)"
+  ]
+}

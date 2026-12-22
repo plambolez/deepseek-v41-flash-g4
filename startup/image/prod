@@ -1,0 +1,17 @@
+#!/bin/bash
+# Derive only from the corresponding CPU-built dev image. Do not fetch or rebuild binaries.
+set -Eeuo pipefail
+trap 'echo "DS41 BUILD FAILED prod line $LINENO" > /dev/ttyS0' ERR
+export LC_ALL=C DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a
+test "$(cat /opt/ds41-image)" = dev
+cd /opt/basalt
+mapfile -t prune < /opt/ds41-dev-packages
+(("${#prune[@]}" > 0))
+apt-get -o DPkg::Lock::Timeout=300 -y --no-download purge "${prune[@]}"
+test ! -x /usr/local/cuda-13.0/bin/nvcc
+# Preserve the same layout as the working developer image and Basalt's runtime.
+find . -mindepth 1 -maxdepth 1 ! -name .venv ! -name bin ! -name data ! -name serve ! -name tools \
+    ! -name LICENSE ! -name THIRD_PARTY_LICENSES ! -name uv.lock ! -name pyproject.toml -exec rm -rf -- {} +
+rm -rf /root/.cache/uv
+fstrim / || true
+exec bash /opt/ds41/finalize prod

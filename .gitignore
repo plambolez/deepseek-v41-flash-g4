@@ -1,0 +1,42 @@
+# Developer environments and credentials
+.DS_Store
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.gcloud/
+application_default_credentials.json
+*service-account*.json
+*credentials*.json
+*.pem
+*.key
+
+# Local builds, downloads and model data
+/build/
+*.o
+*.so
+*.dylib
+*.basalt
+*.gguf
+*.safetensors
+*.part
+/models/
+/weights/
+/archives/
+
+# Private run output and resumable upload URLs
+/runs/
+/private/
+/traces/
+ds41-serve-*/
+*.log
+sessions.json
+result.json
+storage.json
+draw.json
+timeline.jsonl
+guest.jsonl
+first-reply.json
